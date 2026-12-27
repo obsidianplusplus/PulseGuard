@@ -1,0 +1,192 @@
+{
+  "check": "Independent source compilation only. No server or player load test.",
+  "compiler": "javac 25.0.5.1",
+  "flags": [
+    "--release",
+    "21",
+    "-encoding",
+    "UTF-8",
+    "-proc:none",
+    "-implicit:none"
+  ],
+  "sourceCount": 33,
+  "sourceManifestSha256": "86a360b7fe69dd01ce696b7419ab0ab98b4bc1bc6e921a43eb6964fcfa4d5af3",
+  "builds": [
+    {
+      "api": "1.21.11-R0.1-SNAPSHOT",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/1.21.11-R0.1-SNAPSHOT/paper-api-1.21.11-R0.1-20261212.192922-92.jar",
+      "sha256": "c577b181c11a8674310e56c92a91e31c010b7f04c9bd10b91c3be18374401070",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-4.26.1.jar",
+        "adventure-key-4.26.1.jar",
+        "annotations-26.0.2-1.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-3.49.2.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.8.jar",
+        "brigadier-1.3.10.jar",
+        "examination-api-1.3.0.jar",
+        "examination-string-1.3.0.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    },
+    {
+      "api": "26.1.1.build.29-alpha",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/26.1.1.build.29-alpha/paper-api-26.1.1.build.29-alpha.jar",
+      "sha256": "b6b03d23d2595889825a9b1790e1498d3fbdc474750765b79e3343ac744b5f42",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-4.26.1.jar",
+        "adventure-key-4.26.1.jar",
+        "annotations-26.0.2-1.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-3.49.2.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.8.jar",
+        "brigadier-1.3.10.jar",
+        "examination-api-1.3.0.jar",
+        "examination-string-1.3.0.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    },
+    {
+      "api": "26.1.2.build.74-stable",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/26.1.2.build.74-stable/paper-api-26.1.2.build.74-stable.jar",
+      "sha256": "66d38ebfcc4fde9241d925f5cf78b68cf39d93ecb9c99c263961ba7485a3c3bf",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-4.26.1.jar",
+        "adventure-key-4.26.1.jar",
+        "annotations-26.0.2-1.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-3.49.2.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.8.jar",
+        "brigadier-1.3.10.jar",
+        "examination-api-1.3.0.jar",
+        "examination-string-1.3.0.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    },
+    {
+      "api": "26.2.build.135-stable",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/26.2.build.135-stable/paper-api-26.2.build.135-stable.jar",
+      "sha256": "59aa3e9ef2103b5a0e35022a3877f23088f39d02652078607fbd8c806af64e89",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-5.2.0.jar",
+        "adventure-key-5.2.0.jar",
+        "annotations-26.1.0.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-3.49.2.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.8.jar",
+        "brigadier-1.3.10.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    },
+    {
+      "api": "26.3.build.278-stable",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/26.3.build.278-stable/paper-api-26.3.build.278-stable.jar",
+      "sha256": "f6fb2faf1d03cbe62b012e278e7d967fe7a480cd109b5499e8d269b4079c888f",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-5.2.0.jar",
+        "adventure-key-5.2.0.jar",
+        "annotations-26.1.0.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-4.2.3.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.9.jar",
+        "brigadier-1.3.11.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    },
+    {
+      "api": "26.4.build.71-alpha",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/26.4.build.71-alpha/paper-api-26.4.build.71-alpha.jar",
+      "sha256": "ab16f3a44d8e245fe7a4759699d2c08304ac9891191aa7d38259b74c853a6588",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-5.2.0.jar",
+        "adventure-key-5.2.0.jar",
+        "annotations-26.1.0.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-4.2.3.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.9.jar",
+        "brigadier-1.3.11.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    },
+    {
+      "api": "26.4.1.build.74-alpha",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/26.4.1.build.74-alpha/paper-api-26.4.1.build.74-alpha.jar",
+      "sha256": "afe265543d4433b96e53c4b32ba85335984b826c8266f1b0bd17eaf3d22c342c",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-5.2.0.jar",
+        "adventure-key-5.2.0.jar",
+        "annotations-26.1.0.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-4.2.3.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.9.jar",
+        "brigadier-1.3.11.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    },
+    {
+      "api": "26.4.1.build.90-beta",
+      "officialMetadata": "https://artifactory.papermc.io/artifactory/api/storage/universe/io/papermc/paper/paper-api/26.4.1.build.90-beta/paper-api-26.4.1.build.90-beta.jar",
+      "sha256": "1f24b580f227d4d8fd4c5c80534b497ae8c3a45f2c750a110d0850a796f0b2b3",
+      "dependencies": [
+        "guava-33.8.0-jre.jar",
+        "adventure-api-5.2.0.jar",
+        "adventure-key-5.2.0.jar",
+        "annotations-26.1.0.jar",
+        "jspecify-1.0.0.jar",
+        "checker-qual-4.2.3.jar",
+        "bungeecord-chat-1.21-R0.2-deprecated+build.21.jar",
+        "snakeyaml-2.2.jar",
+        "joml-1.10.9.jar",
+        "brigadier-1.3.11.jar"
+      ],
+      "compiled": true,
+      "classCount": 104,
+      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "identicalToBase": true
+    }
+  ],
+  "pluginJarSha256": "b00a44ff4a11c4f8730d130f72d1fdac2d0a35a04c642c5bce866180518fc974",
+  "pluginClassesIdenticalToBase": true
+}

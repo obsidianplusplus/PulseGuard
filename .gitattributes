@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.jar binary
+*.zip binary
+*.png binary
+*.jpg binary
+# The digest manifest is embedded verbatim in the released Core JAR.
+src/core/resources/META-INF/*.sha256 -text !eol whitespace=cr-at-eol

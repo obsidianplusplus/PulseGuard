@@ -1,0 +1,3 @@
+[PulseGuard Core 6.0.0] Startup checks enabled for 113 class names. See /pulse core.
+subject=color n=1000000 hash=91349474 samples=[0, 0, 0, 0, 0, 0, 0]
+medianBytes=0 transformations=1

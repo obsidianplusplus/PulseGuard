@@ -1,0 +1,3 @@
+26.4.1.build.90-beta GeometryProbe BASE = CORE SHA256 696A10F18F786E6D6E0E35F635882FADAB843754647BBFCD7611558E3E6615C2
+[PulseGuard Core 6.0.0] Startup checks enabled for 113 class names. See /pulse core.
+GeometryProbe rows=100000 clips=4357 sweeps=8354 nearest=98803

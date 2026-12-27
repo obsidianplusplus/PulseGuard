@@ -1,0 +1,130 @@
+# PulseGuard 6.0 · 所有功能独立开关，默认保留游戏行为。保存后运行 /pulse reload。
+# 只支持 Paper 主线程模型。模式 observe 只观察，adaptive 自动调节。
+# 模式切换期间不会启动区块预生成，该功能必须由管理员单独下令。
+mode: adaptive
+# 区分大小写。只排除自动调节、拦截、热点收集，管理命令仍可显式访问。
+excluded-worlds: []
+# 每 100 tick 检查最近 200 tick。连续达到次数才升档，每次最多升降一档。
+load:
+  recover-ms: 32
+  busy-ms: 41
+  critical-ms: 52
+  enter-checks: 2
+  exit-checks: 4
+# 仅在有玩家的世界调节，每 200 tick 最多变化一格。不会高于接管时的值。
+# 若有其它视距插件，建议关掉对应开关。仿真距离会影响农场等玩法。
+distance:
+  view: false
+  simulation: false
+  min-view: 6
+  min-simulation: 5
+  busy-reduction: 1
+  critical-reduction: 3
+# 高负载时临时降低自然怪物生成尝试频率。0 或负的原始间隔保持不变。
+monster-pacing:
+  enabled: false
+  busy-factor: 2
+  critical-factor: 3
+# 每窗按世界和区块独立计数，容量满时未收录的区块放行。
+telemetry:
+  # 区块活动热点。只启用单个上限时无需打开。
+  events: false
+  max-chunks: 8192
+  redstone: false
+  drops: false
+  # 漏斗高频，按需开启。仅统计查找库存的事件，不拦截搬运。
+  hopper: false
+# 以下上限仅在 adaptive 且严重过载时生效。单位为每区块每 200 tick。
+# 0 表示关闭。非零会改变刷怪、活塞、红石 TNT 或发射器烟花的行为。
+# 生物项仅匹配下方类型。不会删除既有实体，也不处理玩家投掷的物品。
+limits:
+  natural: 0
+  spawner: 0
+  piston: 0
+  redstone-tnt: 0
+  dispenser-firework: 0
+  mob-types: [ZOMBIE, SKELETON, SPIDER, CREEPER, CAVE_SPIDER, BLAZE]
+  # 严重过载时，限制 mob-types 中无目标生物的重复寻路。0 关闭，单位 tick。
+  idle-path-gap: 0
+
+chunks:
+  adaptive: false
+  # 局部压力连续两窗额外降 1 格，四窗额外降 2 格，仍受 settings.yml 距离下限约束。
+  # 一窗 200 tick，0 表示关闭该项触发。world-limits 可以覆盖全局 loaded-limit。
+  loaded-limit: 0
+  world-limits: {}
+  loads-per-window: 1800
+  new-per-window: 240
+  # 高堆占用时暂停预生成。同时有区块净增长时也纳入局部压力。
+  heap-percent: 88
+  # 超过这个在线人数暂停派发。0 表示不限制。
+  pregen-max-players: 0
+network:
+  enabled: false
+  # 只限制客户端发送距离。已知的玩家覆盖、飞行、载具及 bypass 权限均放行。
+  idle-seconds: 240
+  idle-send: 4
+  high-ping-ms: 220
+  high-ping-send: 7
+  batch: 12
+diagnostics:
+  # 预热完成后，20 tick 内有 8 次达到 125 ms 时，事件防护按严重档运行。
+  # 低于触发次数后再维持 80 tick。设 burst-ms 为 0 关闭。不会改变世界距离档位。
+  burst-ms: 125
+  burst-ticks: 8
+  burst-hold: 80
+  spike-ms: 120
+  trace-after-ms: 75
+  log-alerts: true
+
+# 16×16×16 分区的活动密度。只有严重过载且 adaptive 时才会干预。
+farm:
+  enabled: false
+  # 两个相邻 100 tick 窗各自去重，取活跃个体估值较高的一窗。
+  villager-density: 16
+  livestock-density: 24
+  # 同一成年生物、无实体目标、同一目标方块的重复路径间隔，0 关闭。
+  villager-repeat-ticks: 6
+  livestock-repeat-ticks: 8
+  # 玩家交互或受伤后豁免的 tick 数。
+  interaction-grace: 120
+  # 每类每分区每 100 tick 上限，0 关闭。改变繁殖或生成行为，按需启用。
+  breeding-limit: 0
+  natural-limit: 0
+  spawner-limit: 0
+  # 单表最大分区数，单 tick 采样次数上限及软时间预算（微秒）。
+  max-sections: 2048
+  max-events-per-tick: 1200
+  budget-micros: 450
+
+# 机器局部热度和熔断。action 设为 'off'（需带引号）、observe、critical 或 busy。
+# observe 只预测，critical 仅严重档拦截，busy 在繁忙和严重时拦截。
+# 全局观察模式下永不拦截。取消请求会改变机器节奏，先观察再选择性启用。
+machines:
+  # 每类独立容量，64 到 8192 之间的 2 的幂。冲突时放行新坐标并计入漏记。
+  capacity: 1024
+  # 20 tick 内同一格超限 3 次触发冷却，在恢复期内复发则最多延长至 8 倍。
+  cooldown-ticks: 20
+  # side 为立方网格边长，可选 1、2、4、8、16 个方块，1 对应单方块。
+  # rate 为每 20 tick 补充的次数，burst 为满额时可一次通过的次数。
+  piston:    {action: 'off', side: 8,  rate: 12,  burst: 18}
+  dispenser: {action: 'off', side: 8,  rate: 16,  burst: 24}
+  note:      {action: 'off', side: 16, rate: 48,  burst: 96}
+  bell:      {action: 'off', side: 1,  rate: 6,   burst: 12}
+  # 下三项只允许 observe 或 'off'。漏斗与流体事件较多，建议按需开启。
+  redstone:  {action: 'off', side: 1,  rate: 24,  burst: 32}
+  hopper:    {action: 'off',   side: 8,  rate: 250, burst: 500}
+  fluid:     {action: 'off',   side: 8,  rate: 140, burst: 280}
+
+# 只在同一生成事件内合并完全相同、无附加数据的基础原版物品。
+# 可能改变单次掉落物实体数量和散布。自定义掉落插件可单独关闭对应来源。
+drops:
+  enabled: false
+  activate-at: BUSY        # NORMAL / BUSY / CRITICAL。观察模式始终只估算
+  mob-loot: true           # 普通白名单生物死亡，不含玩家
+  block-break: true        # 同一方块内尚未加入世界的原版采矿或收成
+  harvest: true            # 手动采摘浆果
+  shearing: true           # 手动或发射器剪羊毛
+  merge-stats: true        # 统计原版物品与经验球合并事件，不改经验和修补逻辑
+  max-event-stacks: 32     # 2..64，超过就整场跳过
+  max-tick-stacks: 256     # 至少为单场上限，最大 4096，所有世界共享

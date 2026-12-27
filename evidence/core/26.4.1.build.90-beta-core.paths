@@ -1,0 +1,2 @@
+[PulseGuard Core 6.0.0] Startup checks enabled for 113 class names. See /pulse core.
+path checks=12 order, node identity, target and reachability PASS path transforms=1

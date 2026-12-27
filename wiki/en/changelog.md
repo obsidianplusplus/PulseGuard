@@ -1,0 +1,30 @@
+# Release notes and upgrades
+[简体中文](../zh-CN/changelog.md) · [English](../en/changelog.md)
+
+6.0.0 keeps the 4.x and 5.x single settings file and commands. Upgrades retain existing interventions. Keep old JARs, launch arguments and configuration backups. Test with a world copy first.
+
+## 6.0.0
+
+- [Entity AI and paths](brainpaths.md) add on-demand visible item selection, single activity lookup and linear reconstruction. [Collision](collision.md) reduces rejected projection work, redundant boolean sweep searches and temporary vectors.
+- [Hoppers and redstone](hopperwire.md) gain early mixed-slot returns, receiver scan elimination, conductor reuse and dust shape reuse.
+- [Section and protocol code](networkio.md) adds packed extraction, ID reuse, wide writes, length calculation and bitset copy elimination. `/pulse core` reports seven new groups with startup exclusions.
+- [Pregeneration](chunks.md) gains `circle` and `ring`. The round `PG6D` checkpoint requires 6.0. Complete or separately back up the task before downgrading. Square checkpoints remain compatible.
+- Both language editions, the offline Wiki, verification programs and [benchmark records](performance.md) are updated.
+
+## 5.0.0
+
+- Core expands from 38–39 to 104–110 sites per build. Adds 32–36 horizontal loops, 26 empty-handler branches, 5–6 object hash methods and 3 short-circuit queries. `/pulse core` separates the five counters.
+- The plugin registers individual drop sources. Disabling merge statistics removes item and XP listeners. Farm interventions subscribe according to limits. Disabling farms releases the path and activity indexes. Idle path control alone avoids the chunk heat table.
+- Native settings expand from five to nine with `threshold`, `compression`, `palette` and `usercache`. New `regions` command reads a sample of region metadata. Map palette and name cache settings support two schema locations.
+- README contains the full catalog, commands, settings, method coverage, experiments and research. Separate handbooks and twelve operator cases are included. Both languages share offline search, theme switching and copy controls. Plugin and CLI messages remain in Chinese.
+
+## 4.x and earlier
+
+4.0 introduced optional Core, read-only enum reuse, empty path and spawn event guards, unified settings.yml and region probe lookahead. It retired profile switching. Versions 1.x–3.x migrate effective legacy values on first load. See [configuration and migration](config.md).
+
+## Upgrade steps
+
+1. Save pre-generation and export reports to keep. Stop Paper, back up worlds and settings, move the old plugin out of plugins and install the 6.0.0 plugin.
+2. If using Core, replace its file and argument together. Avoid loading two versions. Remove the argument to opt out. Keep `settings.yml` and check active modules.
+3. Start normally and check `/pulse status`, `/pulse core` and `/pulse worlds`. Verify machines, protections, travel and output using the [field guide](fieldguide.md). Disable Core first if issues appear.
+4. Stop the server to revert binaries. Native settings and frozen decor require separate reversals. Generated terrain survives restarts. See [uninstall](faq.md).

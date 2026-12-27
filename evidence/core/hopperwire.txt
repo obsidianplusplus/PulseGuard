@@ -1,0 +1,38 @@
+OpenJDK 25, registry bootstrap only, local Java fixtures and official Paper classes.
+Use Compare.ps1 -PaperClasspath <absolute Windows classpath including Paper implementation, API and dependencies> -CoreJar <jar> -JdkBin <bin>
+Each run is a fresh JVM. RESULT shows a row count and SHA-256 over the ordered UTF-8 records for each method.
+slot = HopperBlockEntity.getFullState for five slots filled with 0,3,64,80 stones, testing all combinations.
+move = HopperBlockEntity.tryMoveInItem, four successive inserts (1,3,60,3) per stock container, comparing remainder and stored counts.
+links = getConnectionState using 1296 original dust states times 16 horizontal neighbor masks. A BlockGetter proxy provides air and wire.
+One fixture binds stone's stack limit in memory where the registry does not populate it. No world or Bukkit events were exercised.
+ACTIVE indicates transformed sites only. getIncomingWireSignal is tested separately by a synthetic fixture.
+
+1.21.11-R0.1-SNAPSHOT base
+RESULT links 20736 0184bb707b09b6474886562f66477d429754f7900eecab22d1f346fc2d1f7ba5
+RESULT move 24 ab32a11269ccf9d72650791ff38be95397b932d60c4042b4e54761e693538319
+RESULT slot 1024 9ec9b23062f6676037b29abcc0d719fcd418a0dacbc54dd28ca8be4eb6f8b106
+ACTIVE hopper=null wire=null errors=null
+OK
+
+1.21.11-R0.1-SNAPSHOT core
+RESULT links 20736 0184bb707b09b6474886562f66477d429754f7900eecab22d1f346fc2d1f7ba5
+RESULT move 24 ab32a11269ccf9d72650791ff38be95397b932d60c4042b4e54761e693538319
+RESULT slot 1024 9ec9b23062f6676037b29abcc0d719fcd418a0dacbc54dd28ca8be4eb6f8b106
+ACTIVE hopper=2 wire=2 errors=0
+OK
+PASS
+
+26.4.1.build.90-beta base
+RESULT links 20736 0184bb707b09b6474886562f66477d429754f7900eecab22d1f346fc2d1f7ba5
+RESULT move 24 ab32a11269ccf9d72650791ff38be95397b932d60c4042b4e54761e693538319
+RESULT slot 1024 9ec9b23062f6676037b29abcc0d719fcd418a0dacbc54dd28ca8be4eb6f8b106
+ACTIVE hopper=null wire=null errors=null
+OK
+
+26.4.1.build.90-beta core
+RESULT links 20736 0184bb707b09b6474886562f66477d429754f7900eecab22d1f346fc2d1f7ba5
+RESULT move 24 ab32a11269ccf9d72650791ff38be95397b932d60c4042b4e54761e693538319
+RESULT slot 1024 9ec9b23062f6676037b29abcc0d719fcd418a0dacbc54dd28ca8be4eb6f8b106
+ACTIVE hopper=2 wire=2 errors=0
+OK
+PASS

@@ -1,0 +1,244 @@
+{
+  "total": 179,
+  "failures": 0,
+  "skipped": 0,
+  "classes": {
+    "io.pulseguard.AdaptiveTest": {
+      "clientSignalIgnoresBriefLagAndTravel()": "PASS",
+      "traceContainsNoMethodArgumentsAndStops()": "PASS",
+      "localReportNeverInjectsWorldNamesOrCode()": "PASS",
+      "optionalLimitsRejectNonsense()": "PASS",
+      "equalDurationBenchAndMixedModeCancellation()": "PASS",
+      "generationGateHonorsHeapPlayersAndTickConditions()": "PASS",
+      "burstNeedsMultipleDistinctSlowTicksAndRecovers()": "PASS",
+      "localPressureDebouncesAndResets()": "PASS",
+      "checkpointResumesOnlyAfterApprovalAndRetriesPending()": "PASS"
+    },
+    "io.pulseguard.ChunkBrokerTest": {
+      "movementInvalidatesEvenWhenReturningLater()": "PASS",
+      "respectsCancellationOnce()": "PASS",
+      "timeoutIgnoresStaleCompletion()": "PASS",
+      "handlesFailureAndWrongChunk()": "PASS",
+      "travelOnReadyAtExactBlock()": "PASS",
+      "sixtyFourColdClientsHaveOnePaperSubmissionAndOneOutcomeEach()": "PASS",
+      "callbackCanRequestAnotherRead()": "PASS",
+      "duplicateColdReadAndLoadedShortcut()": "PASS",
+      "rejectsHazardsNoSearchOrFallback()": "PASS",
+      "unloadIsolatedFromOtherWorldReentryAndClose()": "PASS",
+      "boundsAndWaiterCapacity()": "PASS",
+      "borderRecheckedAfterLoad()": "PASS",
+      "rejectsAsyncCallBeforeWorldAccess()": "PASS"
+    },
+    "io.pulseguard.ControlTest": {
+      "originalBelowFloorDoesNotIncrease()": "PASS",
+      "pathBudgetRejectsOnlyRepeatsAndFailsOpenOnCollision()": "PASS",
+      "hysteresisAndCooldown()": "PASS",
+      "warmupAndOutliers()": "PASS",
+      "propertyFloorAndExternalOwner()": "PASS",
+      "periodicTailPressureIsNotHiddenByMean()": "PASS"
+    },
+    "io.pulseguard.core.BrainPathsTest": {
+      "customListsKeepSortDispatch()": "PASS",
+      "heapAndSortMatchAtThresholdNaNTiesZeroAndMissingTarget()": "PASS",
+      "keepsStartToEndNodeIdentityTargetAndReachability()": "PASS",
+      "sensorLambdasLinkAndVisitTiesInStableOrder()": "PASS",
+      "activityPreservesMissingNullEmptyAndChangedRequirements()": "PASS"
+    },
+    "io.pulseguard.core.CollisionPassTest": {
+      "unknownNameOrIncompleteGeometryIsNotPatched()": "PASS",
+      "projectionRejectsTiesEndpointsAndNonFiniteCoordinates()": "PASS",
+      "nearestCreatesOneWinnerAndBreaksTiesInInputOrder()": "PASS",
+      "booleanSweepUsesEachAxisAndKeepsSubclassDispatch()": "PASS"
+    },
+    "io.pulseguard.core.EditsTest": {
+      "dynamicConstantIsPrivateToTheExactCompiledLoop()": "PASS",
+      "outsideNamespaceDoesNothing()": "PASS",
+      "badInputOrOutputFingerprintAndRedefinitionCannotApply()": "PASS",
+      "dynamicRegistrationCancellationAndBorderArePreserved()": "PASS"
+    },
+    "io.pulseguard.core.HopperWireTest": {
+      "conductorUsesOneDecisionAndPreservesWorldReads()": "PASS",
+      "dotAndCrossMatchAllConnectionMasks()": "PASS",
+      "mixedSlotsPreserveAllThreeStatesAndSkipTheTail()": "PASS",
+      "receiverKeepsLootAndCustomInventoryBehavior()": "PASS"
+    },
+    "io.pulseguard.core.HotPathsTest": {
+      "insideChecksCurrentHandlersAndPreservesVeto()": "PASS",
+      "scalarHandlesNullNaNSignedZeroOverflowAndPrimitiveExtremes()": "PASS",
+      "planeMatchesServerOrderAndDoesNotReuseEscapedIterators()": "PASS",
+      "unchangedWhenArgumentIsNotPlainFieldRead()": "PASS",
+      "scalarObservesAllFieldsBeforeUserHashCode()": "PASS"
+    },
+    "io.pulseguard.core.StorageCodecTest": {
+      "onlyReuseExactWidths()": "PASS",
+      "noTruncationAboveByteRangeAndNoCrossCallReuse()": "PASS",
+      "wireOrderAndLengthAcrossEveryBoundary()": "PASS",
+      "fewerWriteCallsWithHeadroomAndOriginalPartialWritesAtTheBoundary()": "PASS",
+      "alternatingPaletteOnlyResolvesEachIdOnceOnKnownClasses()": "PASS",
+      "allLaneWidthsAndPartialWordsRespectTheOutputSlice()": "PASS",
+      "excludedGroupRetainsWholeOriginalClassAndUnknownGroupIsRejected()": "PASS"
+    },
+    "io.pulseguard.core.StreamsTest": {
+      "rejectOtherMethodsPredicatesAndIntermediateOperations()": "PASS",
+      "compareOriginalAndRewrittenInSeparateLoaders()": "PASS"
+    },
+    "io.pulseguard.DecorTest": {
+      "recoveryIgnoresTagAndEligibilityChanges()": "PASS",
+      "freezeSetterExceptionAfterMutationRollsBack()": "PASS",
+      "movementPassengersAndTransientEffectsPreventFreezing()": "PASS",
+      "foreignAndMalformedMarkersAreNotOverwritten()": "PASS",
+      "externallyReactivatedStandIsNotReclaimed()": "PASS",
+      "exactTagAndAllPermanentPropertiesAreRequired()": "PASS",
+      "failedThawRetainsRecoveryDataAndAllowsRetry()": "PASS",
+      "previewDoesNotMutateAndFreezeIsIdempotent()": "PASS",
+      "alreadyFrozenStandsAreNeverClaimedOrThawed()": "PASS"
+    },
+    "io.pulseguard.DropGuardTest": {
+      "limitsAndWorldExclusion()": "PASS",
+      "preservesCountsStackCeilingAndExperience()": "PASS",
+      "readOnlyCopiesNeverLoseADonor()": "PASS",
+      "observeThresholdCancelledAndPlayerDeaths()": "PASS",
+      "shearingBothWaysAndHandHarvest()": "PASS",
+      "randomConservationAtBothStackLimits()": "PASS",
+      "immutableAndSharedInputsFailOpen()": "PASS",
+      "customDataNamesAndMixedTypesAreProtected()": "PASS",
+      "xpObserverRespectsCancellationAndOrbValues()": "PASS",
+      "blockDropRejectsOwnersAndOtherCoordinates()": "PASS"
+    },
+    "io.pulseguard.EngineToolTest": {
+      "strictAllowListAndExplicitOfflineFlag()": "PASS",
+      "rollbackChecksOwnershipAndCurrentValue()": "PASS",
+      "doesNotClobberExistingUserChoices()": "PASS",
+      "existingUndoFileCannotBeOverwritten()": "PASS",
+      "twoTogglesAndExternalEditsAreIndependent()": "PASS",
+      "propertiesRoundTripDoesNotSaveSecrets()": "PASS",
+      "malformedDuplicateOrMissingInputCannotBeChanged()": "PASS",
+      "yamlKeepsCommentsAndOtherSections()": "PASS"
+    },
+    "io.pulseguard.FarmCellsTest": {
+      "activityIsDeduplicatedAndExpires()": "PASS",
+      "worldAndHeightAndGroupDoNotShareQuotas()": "PASS",
+      "capRejectsNewSectionsAndEvictsOnlyExpiredEntries()": "PASS",
+      "changedGoalAndInteractionGrantImmediatePassage()": "PASS",
+      "sectionDefaultsAndBadValues()": "PASS"
+    },
+    "io.pulseguard.FarmGuardTest": {
+      "tradingVillagerIsProtectedEvenInDenseSection()": "PASS",
+      "optionalQuotasUseDifferentReasonsAndDoNotAffectEggs()": "PASS",
+      "denseSectionOnlyThrottlesRepeatsAndRespectsExclusions()": "PASS"
+    },
+    "io.pulseguard.HotspotsTest": {
+      "capacityAppliesToChunkKeysAndCountsEveryMiss()": "PASS",
+      "rotatingTableMatchesReferenceForCollisionsFiltersAndTies()": "PASS",
+      "fallsBackToCurrentAfterAnEmptyWindowAndPreservesSignedCoordinates()": "PASS",
+      "zeroCapacityAlwaysFailsOpenAndInvalidSizesAreRejected()": "PASS",
+      "rotationKeepsExactlyOneCompleteWindowAndClearDropsBoth()": "PASS"
+    },
+    "io.pulseguard.MachineBudgetTest": {
+      "tokenRefillPreservesFractionsWithoutFixedWindowBurst()": "PASS",
+      "escalatingBreakersAllowRecoveryProbeAndEventuallyReset()": "PASS",
+      "millionAttemptsHaveBoundedInterventionAndNoCrossWorldState()": "PASS",
+      "exactCoordinatesAndNegativeGridBoundaries()": "PASS",
+      "fullSetsFailOpenWithoutEvictingActiveCooldowns()": "PASS"
+    },
+    "io.pulseguard.MachineGuardTest": {
+      "registrationHonorsExclusionsCancellationModeAndClose()": "PASS",
+      "busyAndCriticalPolicies()": "PASS",
+      "malformedOrDestructiveOptionsRejected()": "PASS"
+    },
+    "io.pulseguard.MigrationTest": {
+      "allLegacyOptionsAreFlattened()": "PASS",
+      "vanillaStaysNonInvasive()": "PASS",
+      "v1DocumentsDoNotEnableNewGameplayFeatures()": "PASS",
+      "missingLegacyHalfNeverOverwritesInputs()": "PASS",
+      "invalidLegacyNameRemainsRecoverable()": "PASS",
+      "justOneConfiguredLimitSubscribesOnlyToThatKind()": "PASS"
+    },
+    "io.pulseguard.NativeOptionsTest": {
+      "limitedSampleDoesNotFollowDirectoriesOrAcceptParentPaths()": "PASS",
+      "validRecordsAndUnknownOrExternalRemainReadOnly()": "PASS",
+      "legacyLocationsHaveIndependentBackups()": "PASS",
+      "optionCannotUndoAcrossSchemaMigration()": "PASS",
+      "invalidFilesDoNotContributePartialResults()": "PASS",
+      "skipCustomizedValuesAndMissingNewKeys()": "PASS",
+      "modernOptionsRoundTripIncludingCrLfAndOtherKeys()": "PASS"
+    },
+    "io.pulseguard.PluginTest": {
+      "playerSendOverrideReturnsToWorldAndRespectsExternalChanges()": "PASS",
+      "invalidReloadRetainsPreviousMode()": "PASS",
+      "legacySelectionCannotOverrideLiveSettings()": "PASS",
+      "observeAndStatus()": "PASS",
+      "playerPanelAndPermissions()": "PASS",
+      "gradualDistanceAndRestoration()": "PASS",
+      "unloadRestoresOwnedProperties()": "PASS",
+      "defaultLimitsDoNotBlockNaturalSpawns()": "PASS",
+      "generatedReportIsLocalAndRateLimited()": "PASS",
+      "diagnosticCommandsAndBenchmarkLifecycle()": "PASS",
+      "localBudgetAdaptsBeforeGlobalLagAndRollsBack()": "PASS",
+      "fastFuseRespectsObserveAndAutoRecovery()": "PASS",
+      "inspectRejectsMissingWorldAndUnloadedChunks()": "PASS",
+      "failedRestoreDoesNotBecomeNewBaseline()": "PASS",
+      "excludeIgnoresHotWorld()": "PASS",
+      "advancedFileFailsAtomicallyAndPreservesMode()": "PASS",
+      "gateAndReset()": "PASS"
+    },
+    "io.pulseguard.PregeneratorTest": {
+      "closeDetachesWithoutCancellingServerWork()": "PASS",
+      "stopWaitsForOutstandingWorkAndCannotBypassThrottle()": "PASS",
+      "immediateCompletionsRespectFourTickCadenceAndFinishExactlyOnce()": "PASS",
+      "allBlockEdgesMustFitIncludingNegativeAndExtremeCoordinates()": "PASS",
+      "disabledByDefaultAndBothPauseConditionsMustClear()": "PASS",
+      "unloadDropsPendingOnlyForMatchingWorld()": "PASS",
+      "squareSpiralNeverRepeatsOrSkipsChunks()": "PASS",
+      "missingFailedAndCancelledResultsAllStopWithoutSkippingAhead()": "PASS"
+    },
+    "io.pulseguard.ProbeWindowTest": {
+      "windowExpandsOnStreakThenShrinksAndResetsPerTask()": "PASS",
+      "timeoutNeverWaitsOnMainThreadAndLateSuccessCannotOverwriteProgress()": "PASS",
+      "oldApiAndFreshModeNeverAskForGenerationState()": "PASS",
+      "failedCancelledOrMissingMetadataAlwaysLoadsHeadAndPreservesOrder()": "PASS",
+      "ringModeHasOnlyOnePendingStateEvenAfterSuccessfulProbes()": "PASS",
+      "softBudgetDefersTheNextProbeWithoutAnAccidentalLoad()": "PASS",
+      "discardSpeculativeResultsWithoutCancellingServerOwnedFutures()": "PASS",
+      "delayedFullMapFinishesInOrderWithBoundedConcurrentReadsAndNoLoad()": "PASS",
+      "mixedCoverageGeneratesOnlyHolesAndNeverAcceleratesSubmissionCadence()": "PASS",
+      "pausedAndUnsafeNeverIssueWorkAndNegativeProbeRechecksLoadedState()": "PASS",
+      "strictOrderingNeverSkipsAnUnresolvedHeadAndNeverPersistsPrefetch()": "PASS"
+    },
+    "io.pulseguard.RegionWalkTest": {
+      "restoreRegionOrderEvenAfterSeveralSkips()": "PASS",
+      "coversNegativeAndPositiveEdgesAndEveryChunkExactlyOnce()": "PASS",
+      "hotspotCountsDoNotCrossWorldOrEpoch()": "PASS",
+      "failedProbeNeverAdvancesAndDoesNotCircumventAPause()": "PASS",
+      "aStoppedTaskDrainsButDoesNotSkipForTheNextTask()": "PASS",
+      "existingPg2KeepsItsOriginalRing()": "PASS",
+      "skipOnlyAnExactGeneratedResult()": "PASS",
+      "freshWorldChoiceSurvivesRestart()": "PASS",
+      "noOrdinaryChunkRequestsForExistingTerrain()": "PASS"
+    },
+    "io.pulseguard.ShapeWalkTest": {
+      "rejectsImpossibleShapesModesAndCheckpointOffsets()": "PASS",
+      "excludesInnerBoundaryAndKeepsOuterBoundary()": "PASS",
+      "validatesWholeChunkFootprintAndCoordinateLimits()": "PASS",
+      "exactDiskAndAnnulusCountsForEveryLegalRadius()": "PASS",
+      "legacySquareCheckpointsKeepExactEncodingAndOrder()": "PASS",
+      "clippedWalkPreservesRegionOrderAcrossSignedCoordinates()": "PASS",
+      "restoresSameNextChunkAndAllRemainingWorkWhileDroppingUnconfirmedProbes()": "PASS"
+    },
+    "io.pulseguard.VanillaTest": {
+      "disabledFarmRulesAvoidUnneededHandlers()": "PASS",
+      "defaultIsLowCostAndNeverRegistersGameplayEvents()": "PASS",
+      "onlyRequestedDropsRegisterAndMergeFastPathCanStayFree()": "PASS",
+      "brokerAndReadOnlyEngineHelpAreAvailable()": "PASS",
+      "profileBlocksAllAutonomousModifications()": "PASS",
+      "repeatedSwitchesReturnToExactlyOneFlowListener()": "PASS",
+      "pathOnlyKeepsListenerWithoutChunkTable()": "PASS"
+    }
+  },
+  "syntheticProbeWindow": {
+    "targets": 289,
+    "ticks": 41,
+    "peak": 8,
+    "loads": 0
+  }
+}

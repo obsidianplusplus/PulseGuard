@@ -1,0 +1,29 @@
+只读预览。逐项选择，先停服备份。世界单独配置可能覆盖默认配置。
+lz4  server.properties  region-file-compression  deflate → lz4    降低新写入区块的压缩 CPU 开销，磁盘占用可能增加，请先核对地图工具。
+explosions  config/paper-world-defaults.yml  environment.optimize-explosions  false → true    启用 Paper 爆炸查询缓存，连锁爆炸与方块瞬时变化场景需实测。
+cache  config/paper-global.yml  misc.region-file-cache-size  256 → 512    增大区域文件缓存，可能增加文件句柄和常驻内存，仅适合频繁跨区域访问。
+send  config/paper-global.yml  chunk-loading-advanced.auto-config-send-distance  false → true    启用 Paper 客户端视距协商，避免给小视距客户端发送多余区块。
+transport  server.properties  use-native-transport  false → true    让支持的平台采用原生网络传输。已开启或平台不支持时无额外收益。
+threshold  server.properties  network-compression-threshold  256 → 512    跳过 256–511 字节包的压缩，可能增加网络流量。仅当 CPU 受限且带宽充足时试用。
+compression  config/paper-global.yml  misc.compression-level  default → 1    优先降低网络压缩开销。带宽可能增加，不改变区块存档格式。
+palette  config/paper-global.yml  misc.use-map-color-cache  false → true    启用地图 RGB 调色缓存，初次构建有成本，查表数组约 16 MiB。
+usercache  config/paper-global.yml  players.save-user-cache-on-stop-only  false → true    减少名称与 UUID 缓存写盘。异常退出可能丢失新缓存记录，不改变玩家存档或白名单。
+已更新 server.properties 中的 region-file-compression。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 auto-config-send-distance。下次启动时读取，其他配置保持原样。
+已更新 server.properties 中的 use-native-transport。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 region-file-cache-size。下次启动时读取，其他配置保持原样。
+已更新 config/paper-world-defaults.yml 中的 optimize-explosions。下次启动时读取，其他配置保持原样。
+已更新 server.properties 中的 network-compression-threshold。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 compression-level。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 use-map-color-cache。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 save-user-cache-on-stop-only。下次启动时读取，其他配置保持原样。
+已更新 server.properties 中的 region-file-compression。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 auto-config-send-distance。下次启动时读取，其他配置保持原样。
+已更新 server.properties 中的 use-native-transport。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 region-file-cache-size。下次启动时读取，其他配置保持原样。
+已更新 config/paper-world-defaults.yml 中的 optimize-explosions。下次启动时读取，其他配置保持原样。
+已更新 server.properties 中的 network-compression-threshold。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 compression-level。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 use-map-color-cache。下次启动时读取，其他配置保持原样。
+已更新 config/paper-global.yml 中的 save-user-cache-on-stop-only。下次启动时读取，其他配置保持原样。
+Checked nine settings in three synthetic configuration files. Exact byte round-trip PASS

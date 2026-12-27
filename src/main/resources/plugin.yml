@@ -1,0 +1,19 @@
+name: PulseGuard
+version: '6.0.0'
+main: io.pulseguard.PulseGuard
+api-version: '1.21.11'
+description: Low-overhead Paper operations, asynchronous chunk reuse and optional adaptive tuning
+commands:
+  pulse:
+    description: PulseGuard 诊断与管理
+    usage: /pulse help
+    permission: pulseguard.admin
+    aliases: [pulseguard]
+permissions:
+  pulseguard.admin:
+    description: 查看精确区块位置、控制调节、生成区块和导出报告
+    default: op
+
+  pulseguard.network.bypass:
+    description: 跳过玩家发送距离调节
+    default: false

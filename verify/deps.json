@@ -1,0 +1,20 @@
+{
+  "com/google/guava/guava/33.8.0-jre/guava-33.8.0-jre.jar": "97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161",
+  "net/kyori/adventure-api/4.26.1/adventure-api-4.26.1.jar": "551e536b9ea868f30e72c7900a309b35124ee7d4889fa3b3aed0910299751a26",
+  "net/kyori/adventure-key/4.26.1/adventure-key-4.26.1.jar": "eec172d63db77b40eb7abeeb25f65eedea89bd30264d057b68b12fecb731be5e",
+  "org/jetbrains/annotations/26.0.2-1/annotations-26.0.2-1.jar": "2037be378980d3ba9333e97955f3b2cde392aa124d04ca73ce2eee6657199297",
+  "org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab",
+  "org/checkerframework/checker-qual/3.49.2/checker-qual-3.49.2.jar": "33b1d8b2c4b00f7d4f4b4931424274f3f729474ce3a87cea09a879976a1dcaeb",
+  "net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar": "ce930b3ee048520a0ab538eb8d1627b301367fc1b300837235387aded6d89ba1",
+  "org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar": "1467931448a0817696ae2805b7b8b20bfb082652bf9c4efaed528930dc49389b",
+  "org/joml/joml/1.10.8/joml-1.10.8.jar": "bf19510145178df82cd3bd37edd514c13f411531ec5545299fd3abcbc98fe7c2",
+  "com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar": "c8ee4136e474ac7723ca2b432ec8d1a2bc88ef7d1ec57c314ba9e33cdc83dd75",
+  "net/kyori/examination-api/1.3.0/examination-api-1.3.0.jar": "c9237ffecb05428f6eff86216246ac70ce0b47b04c08ea7ca35020fde57f8492",
+  "net/kyori/examination-string/1.3.0/examination-string-1.3.0.jar": "7d01fc25a4bb3af0e1662685455f4541fbf4626216ea5846e455c1491e156b8c",
+  "net/kyori/adventure-api/5.2.0/adventure-api-5.2.0.jar": "7e52fe7190be3e87b3b3f71712cfa12315fcd27109f302a7b440c12f01fae827",
+  "net/kyori/adventure-key/5.2.0/adventure-key-5.2.0.jar": "0184d173200e2eef8fbc791f622d1d58fd459f8930c616b5a4fe79e83eda6c55",
+  "org/jetbrains/annotations/26.1.0/annotations-26.1.0.jar": "ebc7aec252ed0c7d2d04c039d7f00e69f7b86b1f493c741d67b3ef31b986b054",
+  "org/checkerframework/checker-qual/4.2.3/checker-qual-4.2.3.jar": "f868f731f6e37db3e1c2140d06016477989959a2d13fc5bed9c46760cffd5ba0",
+  "org/joml/joml/1.10.9/joml-1.10.9.jar": "feca4db853371704338621c120acc5cc32300d8af635fa42414b6213301e216b",
+  "com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar": "9d09cf4819de83dfcd38bcb212d5f2227131791cef3abbfca3321d6fb2b9a64d"
+}

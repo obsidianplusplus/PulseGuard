@@ -1,0 +1,45 @@
+# 只支持 Paper 主线程模型。模式 observe 只观察，adaptive 自动调节。
+# 模式切换期间不会启动区块预生成，该功能必须由管理员单独下令。
+mode: adaptive
+# 区分大小写。只排除自动调节、拦截、热点收集，管理命令仍可显式访问。
+excluded-worlds: []
+# 每 100 tick 检查最近 200 tick。连续达到次数才升档，每次最多升降一档。
+load:
+  recover-ms: 32
+  busy-ms: 41
+  critical-ms: 52
+  enter-checks: 2
+  exit-checks: 4
+# 仅在有玩家的世界调节，每 200 tick 最多变化一格。不会高于接管时的值。
+# 若有其它视距插件，建议关掉对应开关。仿真距离会影响农场等玩法。
+distance:
+  view: true
+  simulation: true
+  min-view: 6
+  min-simulation: 5
+  busy-reduction: 1
+  critical-reduction: 3
+# 高负载时临时降低自然怪物生成尝试频率。0 或负的原始间隔保持不变。
+monster-pacing:
+  enabled: false
+  busy-factor: 2
+  critical-factor: 3
+# 每窗按世界和区块独立计数，容量满时未收录的区块放行。
+telemetry:
+  max-chunks: 8192
+  redstone: true
+  drops: true
+  # 漏斗高频，按需开启。仅统计查找库存的事件，不拦截搬运。
+  hopper: false
+# 以下上限仅在 adaptive 且严重过载时生效。单位为每区块每 200 tick。
+# 0 表示关闭。非零会改变刷怪、活塞、红石 TNT 或发射器烟花的行为。
+# 生物项仅匹配下方类型。不会删除既有实体，也不处理玩家投掷的物品。
+limits:
+  natural: 0
+  spawner: 0
+  piston: 0
+  redstone-tnt: 0
+  dispenser-firework: 0
+  mob-types: [ZOMBIE, SKELETON, SPIDER, CREEPER, CAVE_SPIDER, BLAZE]
+  # 严重过载时，限制 mob-types 中无目标生物的重复寻路。0 关闭，单位 tick。
+  idle-path-gap: 0

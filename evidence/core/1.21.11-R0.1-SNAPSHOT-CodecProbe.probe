@@ -1,0 +1,6 @@
+1.21.11-R0.1-SNAPSHOT CodecProbe BASE = CORE SHA256 70751C8C24A2881B684C46EDC246C3CF1DF3AA5C0262338E8071BF9E55247C34
+[PulseGuard Core 6.0.0] Startup checks enabled for 113 class names. See /pulse core.
+integer encodings=600022 fixed bitsets=513
+packed arrays=320
+Palette translations=8 x 4096, identities preserved
+packet=4 chunk=2

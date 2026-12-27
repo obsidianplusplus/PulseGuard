@@ -1,0 +1,9 @@
+GeometryProbe on actual Paper core classes, JDK 25, -Xverify:all, seed 613272
+Separate JVM runs with original classes and with only CollisionPass transformations.
+100000 samples per build, including 2197 combinations of signed zeros, epsilon, non-finite and other edge coordinates.
+Geometry outputs compared as bytes: optional raw Vec3 components from clip, swept-hit boolean, optional raw Vec3 components from closestPointTo.
+1.21.11 #133 clips=4357 sweeps=8354 nearest=98803
+  original and transformed SHA-256 4254CF6389D6B5C68575E705000657D6595AA9F7160F816934CABF89C10E9123
+26.4.1 #90 clips=4357 sweeps=8354 nearest=98803
+  original and transformed SHA-256 696A10F18F786E6D6E0E35F635882FADAB843754647BBFCD7611558E3E6615C2
+Both builds match within the same build. No multiplayer timing or live-world tests.

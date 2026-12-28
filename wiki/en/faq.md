@@ -1,6 +1,8 @@
 # Troubleshooting and removal
 [简体中文](../zh-CN/faq.md) · [English](../en/faq.md)
 
+7.1 adds [200 callable operations and selective activation](compute.md). The service starts disabled. Existing 7.0 functionality remains independent.
+
 Record the Paper build, Java version, plugin version and last change. Preserve the first full stack trace. Repeated hot reloads can hide the original error.
 
 ## Why is the difference small?

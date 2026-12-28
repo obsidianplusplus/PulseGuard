@@ -1,12 +1,19 @@
-# PulseGuard 7.0.0 · 更新记录
+# PulseGuard 7.1.0 · 更新记录
 
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)　/　[Wiki HTML](Wiki.html#zh-CN/changelog) · [Wiki Markdown](wiki/zh-CN/changelog.md)
 
-[Paper 服务器性能优化](README.md) · [命令与配置手册](REFERENCE.md) · [服主操作手册](OPERATIONS.md) · [底层原理与验证](TECHNICAL.md)
+[Paper 服务器性能优化](README.md) · [命令与配置手册](REFERENCE.md) · [服主操作手册](OPERATIONS.md) · [底层原理与验证](TECHNICAL.md) · [200 项计算接口手册](COMPUTE.md)
 
 <a id="pg-changelog"></a>
 
 ## 版本更新与升级检查
+
+### 7.1.0
+
+- [200 个计算接口](wiki/zh-CN/compute.md)通过主插件的服务提供。全部默认关闭。示例命令显式使用四个，其余按调用方接入。普通插件无需新增配置。保留旧的 Core 7.0.0 及其启动参数。
+- 新增独立验证器和只读示例。只有主插件放入 plugins。更新验证参数后重启，不使用接口时移除对应参数即可。
+
+#### 7.0 的升级说明
 
 7.0.0 保留 4.x–6.x 的单文件配置与命令。原有干预开关不会因为升级被重置。请保留旧 JAR、旧启动命令和配置备份，先在世界副本验收。
 

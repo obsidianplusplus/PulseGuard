@@ -1,6 +1,8 @@
 # 一份配置与升级迁移
 [简体中文](../zh-CN/config.md) · [English](../en/config.md)
 
+7.1 增加了[200 个可调用算法和分项启用说明](compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
+
 7.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
 
 7.0 新增四组。要排查所有涉及同一子系统的改动，先读[清单](directions.md)。例如旧的物品感知在 `ai`，新的完整邻居排名在 `mob`。同时排查可用 `-Dpulseguard.core.disable=ai,mob`。旧的整数编码在 `packet`，新视野差集在 `network`。禁用其中一组不会自动禁用另一组。

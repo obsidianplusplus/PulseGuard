@@ -1,0 +1,20 @@
+Detached snapshots only. No server, world I/O, TPS or MSPT measurements.
+Java=25.0.5.1 maxHeap=402653184 seed=750001 warmup pairs=6 measured pairs=11
+Alternating order, median batch time divided by repetitions. Includes allocation and array hashes.
+One-time input setup excluded. Full arrays checked before timing. No pass/fail timing threshold.
+W001 192x192 chunks requests=4 covered cells including overlaps=8208 repetitions=32 checksum=-869252607
+baseline batch ns [2219600, 2293100, 2458400, 2314700, 3587700, 3661200, 3453300, 3669800, 3113700, 3242300, 3518800]
+kernel   batch ns [2601300, 2658700, 3024200, 2659200, 3941800, 3633100, 5028800, 4500800, 3610200, 3639500, 3674700]
+median ns/op baseline=101321.9 kernel=113534.4
+W001 192x192 chunks requests=512 covered cells including overlaps=1122358 repetitions=32 checksum=572795393
+baseline batch ns [10388600, 10301200, 10841500, 10924600, 11196900, 15267200, 13464300, 10962100, 11754000, 11591100, 12027300]
+kernel   batch ns [2728900, 2664600, 2821700, 2762000, 2178000, 1877900, 1962400, 2732700, 2790800, 2804400, 2887900]
+median ns/op baseline=349903.1 kernel=85396.9
+W012 silent snapshot edits=16384 cells=4096 surviving=4030 repetitions=12 checksum=-1196003327
+baseline batch ns [10379700, 11479800, 9798300, 11056400, 10073400, 8486500, 5396500, 5637700, 5454000, 6530500, 5893100]
+kernel   batch ns [1218300, 1255700, 841500, 1234900, 881300, 2869100, 610400, 500200, 757700, 471600, 717400]
+median ns/op baseline=707208.3 kernel=70125.0
+W029 96x96 samples known matches=128 (baseline uses pre-indexed coordinates) repetitions=8 checksum=224768385
+baseline batch ns [15960600, 13041200, 20559700, 11333800, 11677100, 14319100, 12751600, 18976400, 11807000, 10599000, 12902700]
+kernel   batch ns [1944500, 2396400, 1545300, 1460500, 1114700, 1135600, 1750100, 1535700, 1495900, 815200, 1350700]
+median ns/op baseline=1612837.5 kernel=186987.5

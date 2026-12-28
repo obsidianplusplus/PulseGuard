@@ -1,8 +1,8 @@
-# PulseGuard 7.0.0 · Technical handbook
+# PulseGuard 7.1.0 · Technical handbook
 
 [简体中文](TECHNICAL.md) · [English](TECHNICAL.en.md)　/　[Wiki HTML](Wiki.html#en/core) · [Wiki Markdown](wiki/en/core.md)
 
-[Paper performance toolkit](README.en.md) · [Command and settings reference](REFERENCE.en.md) · [Operator handbook](OPERATIONS.en.md) · [Release notes](CHANGELOG.en.md)
+[Paper performance toolkit](README.en.md) · [Command and settings reference](REFERENCE.en.md) · [Operator handbook](OPERATIONS.en.md) · [200 compute operations](COMPUTE.en.md) · [Release notes](CHANGELOG.en.md)
 
 <a id="pg-toc"></a>
 
@@ -1027,7 +1027,9 @@ The source archive includes per-build records with full package names under `evi
 
 ## Compatibility and verification
 
-PulseGuard 7.0.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](#pg-core) bundles privately namespaced ASM 9.9.1.
+7.1 adds [200 callable operations and selective activation](wiki/en/compute.md). The service starts disabled. Existing 7.0 functionality remains independent.
+
+PulseGuard 7.1.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](#pg-core) bundles privately namespaced ASM 9.9.1.
 
 ### Builds checked
 
@@ -1064,7 +1066,7 @@ This table counts code sites per build. The [new catalog](wiki/en/directions.md)
 
 ### Interpreting verification results
 
-- Independent builds against eight Paper API artifacts each produced 106 classes matching the release JAR byte for byte. 239 JUnit tests passed across 33 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
+- Independent builds against eight Paper API artifacts each produced 139 classes matching the release JAR byte for byte. 244 JUnit tests passed across 34 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
 - JDK 25 loaded the actual Core and each build’s Paper classes, then resolved declared methods for the target classes. Build A also passed on Java 21. Linked class totals matched every row, with zero transformation errors and zero missing dependencies.
 - A–C load an extra `Vec2` without the later `hashCode` method. E–H load a `Feature` variant without the earlier loop. These dependencies fall outside each target list and keep their original bytes. D has no extra skip.
 - A and H each ran a baseline JVM and a JVM with Core. Per build, `GeometryProbe` checked 100,000 geometry inputs. `CodecProbe` covered 600,022 integer encodings, 513 fixed-width bit sets, 320 packed arrays and eight palette translations of 4,096 entries each. Output digests matched within each build for both probes. See [collision](#pg-collision) and [codecs](#pg-networkio) for replay instructions.
@@ -1088,6 +1090,8 @@ Unlisted historical and future builds require separate checks. Folia is unsuppor
 <a id="pg-performance"></a>
 
 ## Performance experiments
+
+7.1 adds [200 callable operations and selective activation](wiki/en/compute.md). The service starts disabled. Existing 7.0 functionality remains independent.
 
 **Scope**　F07 / F09 are conditional paths excluded from the 51. See the [catalog](wiki/en/directions.md) for caller and input limitations.
 
@@ -1194,6 +1198,8 @@ Repeat both java commands with `vec` in place of `color`. Check equal hashes and
 <a id="pg-research"></a>
 
 ## Server optimization research and trade-offs
+
+7.1 adds [200 callable operations and selective activation](wiki/en/compute.md). The service starts disabled. Existing 7.0 functionality remains independent. [Lithium’s hopper notes](https://github.com/CaffeineMC/lithium/blob/develop/common/src/main/java/net/caffeinemc/mods/lithium/mixin/block/hopper/README.md) distinguish failed transfers from comparator side effects. M005 reuses only pure decisions. Reference methods illustrate use cases and do not imply server interception.
 
 Source links pin commits and line ranges. Other branches or Paper builds may already include similar changes. No fork or mod installation is required. The review used public static files and product descriptions. No third-party plugin was run or paid binary inspected for this review.
 
@@ -1347,15 +1353,17 @@ Use the PulseGuard directory in the source archive as the project root. Requirem
 ### Build commands
 
 ~~~sh
-gradle clean test jar coreClasses
+gradle clean test jar coreClasses verifyExample
 python verify/pack_core.py
-python verify/check.py --jar build/libs/PulseGuard-7.0.0.jar
+python verify/check.py --jar build/libs/PulseGuard-7.1.0.jar
+python verify/generate_compute.py --check
+python verify/build_compute_pages.py --check
 python verify/build_wiki.py wiki Wiki.html
 python verify/build_readme.py wiki .
 python verify/check_directions.py
 ~~~
 
-- `build/libs/PulseGuard-7.0.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-7.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
+- `build/libs/PulseGuard-7.1.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-7.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
 - `verify/check.py` verifies pinned API and compilation dependencies and compares the plugin class by class. It does not check running worlds. Different compiler or dependency versions can affect fingerprints.
 - `verify/build_wiki.py` turns paired Markdown files into one bilingual HTML file. Keep matching file names, heading levels and order across translations. Page order comes from `wiki/order.txt`.
 
@@ -1410,6 +1418,17 @@ Use the project's ASM 9.9.1 dependency. In Bash set `ASM_JAR` to the ASM core li
 ~~~sh
 javac -proc:none --release 21 -cp "$ASM_JAR" -d build/probe verify/Callers.java
 java -cp "build/probe:$ASM_JAR" Callers "$PAPER_IMPL" "evidence/core/$API_ID.txt"
+~~~
+
+### Offline verification for 7.1
+
+`gradle verifyCompute` runs all four groups. `gradle verifyExample` compiles the example and compares 800 seeded inputs with the fallback. Service tests also cover bad settings, mismatches, registration, removal and rejection across 200 methods after close. Use `build/libs/PulseGuard-Checks-7.1.0.jar` offline only. The optional example is in `build/examples`. Keep the verifier outside plugins.
+
+`evidence/compute/catalog.tsv` records 200 IDs, methods, both languages and reference methods. Edit the kernels and tests first, then run `python verify/generate_compute.py` and `python verify/build_compute_pages.py` before rebuilding the books. Repeat the measurements below from a built source checkout. On Windows use a semicolon for classpath separation.
+
+~~~sh
+java -ea -Xmx384m -jar build/libs/PulseGuard-Checks-7.1.0.jar build/libs/PulseGuard-7.1.0.jar M002,E017,W003,N014
+java -ea -Xms384m -Xmx384m -cp "build/libs/PulseGuard-7.1.0.jar:build/libs/PulseGuard-Checks-7.1.0.jar" io.pulseguard.lab.WorldBench
 ~~~
 
 [Contents](#pg-toc) · [Read this page](wiki/en/build.md)

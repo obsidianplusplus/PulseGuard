@@ -1,4 +1,9 @@
 home
+compute
+entityops
+worldops
+networkops
+machineops
 directions
 features
 fieldguide

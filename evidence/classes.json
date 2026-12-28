@@ -1,5 +1,5 @@
 {
-  "PulseGuard-7.0.0.jar": {
+  "PulseGuard-7.1.0.jar": {
     "io/pulseguard/BurstFuse.class": "061ea7a954505ef8154de554c32d171bbc043ce5d88281399abd43478341ffcc",
     "io/pulseguard/ChunkBroker$1.class": "ee6c4d2da4fbde704d1dd34aa2a5dd1fbfb5d32e66c4f5d350d4252d4b197981",
     "io/pulseguard/ChunkBroker$Key.class": "014f6e5a2cf1b96c1bb21fc3b0cfcd6ce0c0c193b382b04ebef49a4765cd36fa",
@@ -81,7 +81,7 @@
     "io/pulseguard/Pregenerator$Snapshot.class": "e7ce3d2be7d1191507589d466dcc17f69b5a56bd215e8e60ff7b1f101d129285",
     "io/pulseguard/Pregenerator.class": "bd48c70ab5927d7b7a104d5216b812119555f0ef8cb91e435ce7f22a4f9f0463",
     "io/pulseguard/ProbeWindow.class": "dd3d8f78791c2a53757eb1ff4caf0137ea22632b2d30730d2d365f97c5451bd9",
-    "io/pulseguard/PulseGuard.class": "0862f538282336f01e73754f157ade9ea0a757a41c4034bb567ff398f60add2f",
+    "io/pulseguard/PulseGuard.class": "7b9dc518154b4f564ce2faa61bdab551585f63c8a26f44e3d7d7491386e8cf94",
     "io/pulseguard/RegionSurvey$ReadPlan.class": "f625e03a8e52687b03e6a44590832bc4bc3856a07bed7d2ba5b8231354c15280",
     "io/pulseguard/RegionSurvey$Result.class": "cd78645caed65e9b7059dbfc7de5dddd25320c903ec5058f549df92c28f11aa8",
     "io/pulseguard/RegionSurvey.class": "899e28a17ef0e2ad9dbdac37ededc366fecd488b52200ad303f99bd2274ba423",
@@ -105,7 +105,50 @@
     "io/pulseguard/WorldTuner$1.class": "4f1fcdfc702b44da2f2b4766bb9312b864002bdf299c83fc867949b11931696c",
     "io/pulseguard/WorldTuner$Knob.class": "742a2225af455838eb43e59c006d6c33de1fa26bc3de93cfb2487fcb054819e8",
     "io/pulseguard/WorldTuner$Values.class": "d6c8e8ccd466b2a8dbcabba9a6a11889f75cc837629e0899315006eed4655edf",
-    "io/pulseguard/WorldTuner.class": "2305cb5a6495d0b05e5517032ed6483f01da74aaaf52fbc7f3c576afecb52388"
+    "io/pulseguard/WorldTuner.class": "2305cb5a6495d0b05e5517032ed6483f01da74aaaf52fbc7f3c576afecb52388",
+    "io/pulseguard/lab/ComputeEngine.class": "3bb2eed933a864357f3627378ce8d6d3feca3f0577e1e74e4089543e6855ea3f",
+    "io/pulseguard/lab/ComputeGate.class": "fc43af0f1f8f54d5a520380fecde000ce656ffb0c800f6b06abf175ee5ab6d36",
+    "io/pulseguard/lab/EntityKernels$Motion.class": "5eda90f6d10346356932e3f9caf67132be9c1bf1be3193c789c192d43c771798",
+    "io/pulseguard/lab/EntityKernels$MountOrder.class": "f4e7c92f72110560da5748bb3f3d8b00a206b37fd32cbb9134fe456b49f5f805",
+    "io/pulseguard/lab/EntityKernels$Point.class": "a55ca34d494892f2e73d767639faeb65d067c95532a1b26de17705648481cd1f",
+    "io/pulseguard/lab/EntityKernels$Rumor.class": "0b68451950da68ab7b65b523ce7e3829c35e20fd504b4a4d63e6164e61993d55",
+    "io/pulseguard/lab/EntityKernels$Width.class": "da5c0ddade3f8455d0cc3c2f53ed9c59e262df0dd342dcec4ee071adb67592bf",
+    "io/pulseguard/lab/EntityKernels.class": "ea4a374d171f11535babd0d92316893d983b51174d243528edb21473f7c1aa11",
+    "io/pulseguard/lab/MechanicsKernels$Box.class": "1bf1267870089d3c0dc03548459687398321abcc51ed7bd38f8421542a798d31",
+    "io/pulseguard/lab/MechanicsKernels$Insertion.class": "dbfcf02681744bf98e15f4272922ce7a935f7ab4215cbf557331c032f0860ec0",
+    "io/pulseguard/lab/MechanicsKernels$Smelt.class": "1457296ae548fbe6af6b3e77d5a1ec75d2808ee803f471ffea964cdfc8a79944",
+    "io/pulseguard/lab/MechanicsKernels.class": "507907201485cf1e2396efdf32cd172bea896783b2d5d03bff2f185895200a87",
+    "io/pulseguard/lab/NetworkKernels$DisplaySink.class": "94707aa12277066f5baed59597b44b224c14393cacad45f9806e9d1ac32ddb5c",
+    "io/pulseguard/lab/NetworkKernels$LightMasks.class": "6b62c30165b0d7cb26905368383b6083a3a5f8a2899dddf72e31aad37d634909",
+    "io/pulseguard/lab/NetworkKernels$MovementBase.class": "694129bb7314b0e888a890be190aa498e4428f0e311d64695362e0d19eea1117",
+    "io/pulseguard/lab/NetworkKernels$Rectangle.class": "daca3a90aaf24e4cf83f746cda3214345440cf19daf766dff59b520d8afce1f0",
+    "io/pulseguard/lab/NetworkKernels$ScoreRanks.class": "6d55905ba05ab5a684170e22965609bd61f577cbe2a1a76268a1551134e385cb",
+    "io/pulseguard/lab/NetworkKernels$SectionWriter.class": "d1fa46a6fbcbe427cf6d8444cbc04d7a8f33a09b8375ffa02c907069fd129b1e",
+    "io/pulseguard/lab/NetworkKernels$Slice.class": "b17c8afc4adbd68632ce58a751d70a874479b7fbfec98616b7fb224dd1db3561",
+    "io/pulseguard/lab/NetworkKernels$TagRows.class": "636359155d01384603ae1af928b1ee55bb2d10f1de6d20a483b252129542370d",
+    "io/pulseguard/lab/NetworkKernels.class": "70ea0990cc0cb1e44603c23f9f4317956d9d33fa98e30d7d665f9ba69f856747",
+    "io/pulseguard/lab/WorldKernels$Cell.class": "aefdc6178c9ec08da57a5842d69ac3a00aaf53170508e591c73df4da733749cc",
+    "io/pulseguard/lab/WorldKernels$CellOffset.class": "49dda93e495e045f99df6c8186cdb3d55b86ba6bd28195a31cc53143792e3d33",
+    "io/pulseguard/lab/WorldKernels$HeightRange.class": "2a2d493a7512c926edaf1dfd3a733193c9badaca06160f8356eaa14f35954fde",
+    "io/pulseguard/lab/WorldKernels$Key.class": "a49389ec979f67e935646a082842e549a3f2709aa8cb8397c3b51db059c98e20",
+    "io/pulseguard/lab/WorldKernels$Octave.class": "fff4995efd2d44fa98eb7c1f72aa4f7b5024bf3695c3439b2189265c27017f07",
+    "io/pulseguard/lab/WorldKernels$Palette.class": "d5c85b06a94286f15045e87f5aaa58ba4d8b1836dba6e2b111bbeb6cbad1c0ed",
+    "io/pulseguard/lab/WorldKernels$Rect.class": "3beac67cfad48e2876e0873e52617187934990f72fc58c1a8032907468226d61",
+    "io/pulseguard/lab/WorldKernels$RegionGroups.class": "0aae9d9072cfa2112477b604b749929ffd00849e4052e8c04fba1ebb0c63a2f5",
+    "io/pulseguard/lab/WorldKernels$Segment.class": "81c15ab5549a40b697f84792143d75f3eb61cf4451d74aa515b503abbce36059",
+    "io/pulseguard/lab/WorldKernels$Span.class": "638ac3e7bf21078d684fb825cfc87f4445fcfe102b868ef54fc5182adbd40a5b",
+    "io/pulseguard/lab/WorldKernels$Sphere.class": "fba1bc5b324e3e9a8bd92a6331e0f9aa2a5f5072b47cc7a3cfb8f827c1d329d7",
+    "io/pulseguard/lab/WorldKernels.class": "8e800f7a2b14790b3924889b69fb3ed1686dfb6f59e7301760ffcf7d2ba67960"
+  },
+  "PulseGuard-Checks-7.1.0.jar": {
+    "io/pulseguard/lab/ContractCheck.class": "9288f6a33a0c305a4ad1ee6470b0d739b63579e6980fae82651c6fc0714f5778",
+    "io/pulseguard/lab/EntityCheck.class": "4c5477c001c5cb836a7b6020c76872ef3f1483dc79173c3cac9fba362e948916",
+    "io/pulseguard/lab/MechanicsCheck.class": "b0710599664fc30052db890b24d4b6605b5d340869f2473db26dcd8f76997c9e",
+    "io/pulseguard/lab/NetworkCheck$Attempt.class": "6f47ae0f96bd1dac135c328e3f6fffd9b2dac34fac1cd00763f35a6eb0259158",
+    "io/pulseguard/lab/NetworkCheck.class": "a4d53302254f40e4281e36bb1eece9e6f3eab7f9e3259756f7a4cfd2bcd5e19c",
+    "io/pulseguard/lab/RunChecks.class": "571e86a784acc9a55c15202bd421bf2c839d868532258c2d64bc308aa6008bd2",
+    "io/pulseguard/lab/WorldBench.class": "1c5ea39c34d4cdb4d2a2fe4f47c32deefb620e373965d615b315a0c57877e34d",
+    "io/pulseguard/lab/WorldCheck.class": "081d7620e531ace740073f953d2b3932de8bdcad3c38786d3dc01d3fb0c0c796"
   },
   "PulseGuard-Core-7.0.0.jar": {
     "io/pulseguard/asm/AnnotationVisitor.class": "6e54aefa1dd0b3a095e480a93aadbfa487bb6cf4206ea79ebff37b3a428aae13",
@@ -295,5 +338,13 @@
     "io/pulseguard/core/WorldKernel$Zoom.class": "16e1216654c92c62869fe1480ed534f5196fbb8c9f62fc55e6e96168775d171d",
     "io/pulseguard/core/WorldKernel.class": "24f13682050ff252396dd3ee55f2524125384ef5b4ff6174acdeba06c10e3e9f",
     "io/pulseguard/core/WorldPass.class": "233918cb05284f3d419ac0df96d1f7d0c67398056251b386ca1abc4caf9355e2"
+  },
+  "PulseGuardComputeExample.jar": {
+    "example/pulseguard/ComputeExample$Bridge.class": "e2d1c5a32e3b6131307e55e215a9514b2748b614652232f42ff099f98d5dc78c",
+    "example/pulseguard/ComputeExample$Ops.class": "8fa7bedf8c860890c0cc55641851ec4e0dc139c11ba2aeaa3bb1cb96bfb46472",
+    "example/pulseguard/ComputeExample$Peer.class": "85bd2e0117142d92f1e1679b67c62ff0cb9f5c4ab8731d7a19f1b4116083946c",
+    "example/pulseguard/ComputeExample$Report.class": "8c602972eb3126f7e7e858adaea122dba932947715a985f956f71fa279b65f22",
+    "example/pulseguard/ComputeExample$Snapshot.class": "d2534a98686a7c4b2a23a38cfe1a5fe79fd5b4f1aadc9f9996e4048b9ca61e59",
+    "example/pulseguard/ComputeExample.class": "5718de294d9ca66625c41be592100a09296ea26259c2d31e5cf1dec3e947a5dc"
   }
 }

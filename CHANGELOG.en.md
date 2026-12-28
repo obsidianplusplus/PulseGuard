@@ -1,12 +1,19 @@
-# PulseGuard 7.0.0 · Release notes
+# PulseGuard 7.1.0 · Release notes
 
 [简体中文](CHANGELOG.md) · [English](CHANGELOG.en.md)　/　[Wiki HTML](Wiki.html#en/changelog) · [Wiki Markdown](wiki/en/changelog.md)
 
-[Paper performance toolkit](README.en.md) · [Command and settings reference](REFERENCE.en.md) · [Operator handbook](OPERATIONS.en.md) · [Technical handbook](TECHNICAL.en.md)
+[Paper performance toolkit](README.en.md) · [Command and settings reference](REFERENCE.en.md) · [Operator handbook](OPERATIONS.en.md) · [Technical handbook](TECHNICAL.en.md) · [200 compute operations](COMPUTE.en.md)
 
 <a id="pg-changelog"></a>
 
 ## Release notes and upgrades
+
+### 7.1.0
+
+- [200 compute operations](wiki/en/compute.md) are available through the main plugin service. All are disabled by default. The example uses four. Others require integrations. Existing configuration and Core 7.0.0 startup options remain valid.
+- Adds a separate verifier and read-only example. Only the main plugin is required under plugins. Restart after refreshing or removing optional compute arguments.
+
+#### Upgrading to 7.0
 
 7.0.0 keeps the 4.x through 6.x single settings file and commands. Upgrades retain existing interventions. Keep old JARs, launch arguments and configuration backups. Test with a world copy first.
 

@@ -1,7 +1,7 @@
 # 原生配置、区域文件抽样与静态装饰
 [简体中文](../zh-CN/tools.md) · [English](../en/tools.md)
 
-PulseGuard 7.0.0 可在宿主机上预览九项原生设置、逐项应用或回退，也能只读抽样区域文件。游戏内的装饰命令只处理管理员当前区块中的盔甲架。应用原生设置、冻结和解冻都会留下持久变更，切换观察模式或移走 JAR 不会自动撤销。建议先备份配置和世界。
+PulseGuard 7.1.0 可在宿主机上预览九项原生设置、逐项应用或回退，也能只读抽样区域文件。游戏内的装饰命令只处理管理员当前区块中的盔甲架。应用原生设置、冻结和解冻都会留下持久变更，切换观察模式或移走 JAR 不会自动撤销。建议先备份配置和世界。
 
 ## 离线配置工具
 
@@ -10,7 +10,7 @@ PulseGuard 7.0.0 可在宿主机上预览九项原生设置、逐项应用或回
 在包含 `server.properties` 和 `config` 目录的**服务端根目录**打开终端。使用服务端所属账户和相同的 Java 环境。以下命令按原始 JAR 文件名编写。游戏内 `/pulse engine` 只显示帮助和区块状态接口能力。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar plan
 ```
 
 `plan` 只读。核对文件、设置项、当前值和建议值。如果目标已经符合或有自定义值，就保持原样。先测量当前开销，再选择一项进行对比。
@@ -18,7 +18,7 @@ java -jar plugins/PulseGuard-7.0.0.jar plan
 下例适用于区块压缩占用较高、存储有余量且地图工具支持 LZ4 的服务器。**先正常停服并确认面板不会自动重启。** `--offline` 表示操作者已确认停服，工具不会代为停服或检测正在运行的实例。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline
 ```
 
 再次运行 `plan` 并检查文件差异，启动后复现相同操作，比较 CPU、磁盘占用和保存延迟。应用其他选项时替换 `lz4` 即可。每次只改一项，便于判断哪一项产生了收益。
@@ -56,7 +56,7 @@ java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
 需要恢复原值时，重新停服，在相同服务器根目录使用对应选项。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline
 ```
 
 - 每次应用会在根目录创建 `.pulseguard-选项名.undo`，保存字段标识、前后值和原文件摘要。回退时检查该项记录格式和当前字段，保留其他字段的后续编辑。记录不能恢复整个文件，也无法识别同一字段先被改动又被改回的情况。不要跨服务器复制记录。
@@ -71,8 +71,8 @@ java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 在停服后的服务端根目录运行。选择一个真实存在的目录，不同世界与版本的存档结构可能不同。下列路径是两种示例，含空格的路径加引号。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-7.0.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
 ```
 
 - **范围**。接受根目录内最多 12 层、以 `region`、`entities` 或 `poi` 结尾的相对目录，分别对应地形、实体和兴趣点。禁止绝对路径、`.`、`..` 和链接路径。按文件系统枚举顺序检查最多 4096 个目录项、64 个形如 `r.-1.2.mca` 的候选文件。单文件上限 512 MiB。跳过的候选也占名额。不递归，也不自动切换世界。

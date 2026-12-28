@@ -1,6 +1,8 @@
 # Complete feature catalog
 [简体中文](../zh-CN/features.md) · [English](../en/features.md)
 
+7.1 adds [200 callable operations and selective activation](compute.md). The service starts disabled. Existing 7.0 functionality remains independent.
+
 **Check how a feature is activated.** A fresh plugin installation samples load and chunk traffic, displays status and exposes on-demand services. Pre-generation, travel and decor edits require commands. Core needs a JVM argument. The nine native settings require individual offline changes and a restart. There is no global profile to select.
 
 ## Five changes in the 7.0 plugin

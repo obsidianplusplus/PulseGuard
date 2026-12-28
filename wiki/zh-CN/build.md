@@ -6,15 +6,17 @@
 ## 构建命令
 
 ~~~sh
-gradle clean test jar coreClasses
+gradle clean test jar coreClasses verifyExample
 python verify/pack_core.py
-python verify/check.py --jar build/libs/PulseGuard-7.0.0.jar
+python verify/check.py --jar build/libs/PulseGuard-7.1.0.jar
+python verify/generate_compute.py --check
+python verify/build_compute_pages.py --check
 python verify/build_wiki.py wiki Wiki.html
 python verify/build_readme.py wiki .
 python verify/check_directions.py
 ~~~
 
-- `build/libs/PulseGuard-7.0.0.jar` 为插件和离线工具。`build/libs/PulseGuard-Core-7.0.0.jar` 为可选组件。打包程序对 Gradle 缓存的 ASM、ASM Tree 和 ASM Analysis 9.9.1 三个 JAR 核对固定摘要，再重定位到私有包名。BSD 许可随 Core 提供。
+- `build/libs/PulseGuard-7.1.0.jar` 为插件和离线工具。`build/libs/PulseGuard-Core-7.0.0.jar` 为可选组件。打包程序对 Gradle 缓存的 ASM、ASM Tree 和 ASM Analysis 9.9.1 三个 JAR 核对固定摘要，再重定位到私有包名。BSD 许可随 Core 提供。
 - `verify/check.py` 校验固定 Paper API 和编译依赖，逐类对照主插件。它不验证运行中的世界。更换编译器或依赖后，类指纹可能变化。
 - `verify/build_wiki.py` 从成对的 Markdown 文件生成两种语言共用的 HTML。同一页面的文件名、标题层级和次序须对应。`wiki/order.txt` 定义页面顺序。
 
@@ -69,4 +71,15 @@ java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_di
 ~~~sh
 javac -proc:none --release 21 -cp "$ASM_JAR" -d build/probe verify/Callers.java
 java -cp "build/probe:$ASM_JAR" Callers "$PAPER_IMPL" "evidence/core/$API_ID.txt"
+~~~
+
+## 7.1 的离线验证
+
+`gradle verifyCompute` 运行四组算法对照。`gradle verifyExample` 编译示例并在 800 份固定输入上比较示例与回退分支。服务测试还覆盖错误参数、版本不匹配、注册、注销和关闭后 200 个入口的拒绝路径。`build/libs/PulseGuard-Checks-7.1.0.jar` 仅供离线使用。可选示例生成在 `build/examples`。不要复制验证器到插件目录。
+
+`evidence/compute/catalog.tsv` 提供 200 个编号、方法、两种语言和参考方法。更新时先改各组算法和测试，运行 `python verify/generate_compute.py` 与 `python verify/build_compute_pages.py`，再构建手册。重新计时可在源码目录运行下面的命令。Windows 类路径改用分号。
+
+~~~sh
+java -ea -Xmx384m -jar build/libs/PulseGuard-Checks-7.1.0.jar build/libs/PulseGuard-7.1.0.jar M002,E017,W003,N014
+java -ea -Xms384m -Xmx384m -cp "build/libs/PulseGuard-7.1.0.jar:build/libs/PulseGuard-Checks-7.1.0.jar" io.pulseguard.lab.WorldBench
 ~~~

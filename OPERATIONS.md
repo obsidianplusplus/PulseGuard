@@ -1,30 +1,33 @@
-# PulseGuard 7.0.0 · 服主操作手册
+# PulseGuard 7.1.0 · 服主操作手册
 
 [简体中文](OPERATIONS.md) · [English](OPERATIONS.en.md)　/　[Wiki HTML](Wiki.html#zh-CN/home) · [Wiki Markdown](wiki/zh-CN/home.md)
 
-[Paper 服务器性能优化](README.md) · [命令与配置手册](REFERENCE.md) · [底层原理与验证](TECHNICAL.md) · [更新记录](CHANGELOG.md)
+[Paper 服务器性能优化](README.md) · [命令与配置手册](REFERENCE.md) · [底层原理与验证](TECHNICAL.md) · [200 项计算接口手册](COMPUTE.md) · [更新记录](CHANGELOG.md)
 
 <a id="pg-toc"></a>
 
 ## 本文目录
 
 1. [从这里开始](#pg-home)
-2. [7.0 新增的 51 项服务端优化](#pg-directions)
-3. [完整功能清单](#pg-features)
-4. [Core 底层优化](#pg-core)
-5. [服主实操与验收指南](#pg-fieldguide)
-6. [区块预生成](#pg-chunks)
-7. [区块准备与传送](#pg-travel)
-8. [原生配置、区域文件抽样与静态装饰](#pg-tools)
-9. [可选自动调节与原版行为](#pg-gameplay)
-10. [服务器管理与性能排查](#pg-admin)
-11. [常见问题与卸载](#pg-faq)
+2. [7.1 的 200 个计算接口](#pg-compute)
+3. [7.0 新增的 51 项服务端优化](#pg-directions)
+4. [完整功能清单](#pg-features)
+5. [Core 底层优化](#pg-core)
+6. [服主实操与验收指南](#pg-fieldguide)
+7. [区块预生成](#pg-chunks)
+8. [区块准备与传送](#pg-travel)
+9. [原生配置、区域文件抽样与静态装饰](#pg-tools)
+10. [可选自动调节与原版行为](#pg-gameplay)
+11. [服务器管理与性能排查](#pg-admin)
+12. [常见问题与卸载](#pg-faq)
 
 <a id="pg-home"></a>
 
 ## 从这里开始
 
-PulseGuard 7.0.0 是面向标准 Paper 的性能插件。普通插件可以按范围补图、跳过已有区块、合并相同目的地的读取。可选 Core 直接改进实体决策、寻路、碰撞、漏斗、红石、区段转换与发包编码。新装保留原版行为频率，不需要挑选运行方案。
+7.1 增加了[200 个可调用算法和分项启用说明](#pg-compute)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
+
+PulseGuard 7.1.0 是面向标准 Paper 的性能插件。普通插件可以按范围补图、跳过已有区块、合并相同目的地的读取。可选 Core 直接改进实体决策、寻路、碰撞、漏斗、红石、区段转换与发包编码。新装保留原版行为频率，不需要挑选运行方案。
 
 从[本版新增的 51 项机制](#pg-directions)开始，查看[实体与寻路](wiki/zh-CN/mob7.md)、[世界与天光](wiki/zh-CN/world7.md)、[视野与网络](wiki/zh-CN/network7.md)或[基础与调度](wiki/zh-CN/foundation7.md)。只安装普通插件时可以使用 P01–P03、P05、P06，另有 46 项需要单独安装 [Core](#pg-core)。
 
@@ -32,7 +35,7 @@ PulseGuard 7.0.0 是面向标准 Paper 的性能插件。普通插件可以按�
 
 ### 首次使用
 
-1. 备份世界和配置，正常停服，移出旧版 PulseGuard JAR。只把 `PulseGuard-7.0.0.jar` 放入 `plugins/`。不要把带 Core 字样的文件放进这里。
+1. 备份世界和配置，正常停服，移出旧版 PulseGuard JAR。只把 `PulseGuard-7.1.0.jar` 放入 `plugins/`。不要把带 Core 字样的文件放进这里。
 2. 使用原来的启动方式开服，执行 `/pulse status` 或游戏内 `/pulse panel`。默认保留视距、模拟、刷怪、红石、漏斗和物品行为。
 3. 升级后检查 `plugins/PulseGuard/settings.yml`。旧版开关会按原有效值迁移，新安装才使用全新的默认值。参阅[配置与迁移](wiki/zh-CN/config.md)。
 4. 希望减少服务端内部的临时对象时，先在测试服阅读[底层组件](#pg-core)，按说明添加启动参数。基础插件不会自动注入 Core。
@@ -62,6 +65,70 @@ PulseGuard 7.0.0 是面向标准 Paper 的性能插件。普通插件可以按�
 需要复核效果时可查看[微基准和复现实验](wiki/zh-CN/performance.md)。[开源和商业方案研究](wiki/zh-CN/research.md)标明采用、限制和暂未实现的技术。
 
 [回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/home.md)
+
+---
+
+<a id="pg-compute"></a>
+
+## 7.1 的 200 个计算接口
+
+**新装时 200 项全部关闭。** 主插件通过 `ComputeEngine` 提供计算服务。调用插件可将自己的扫描、排序、路径规划或编码交给对应方法。只有安装调用方、通过离线检查并启用相应编号，才会影响这部分工作量。没有调用方的服务器可以保持默认值。此次没有增加自动改写 Paper 的补丁。
+
+| 组别 | 数量 | 典型工作 |
+|---|---|---|
+| [E001–E050 实体](wiki/zh-CN/entityops.md) | 50 | 共享路径、记忆筛选、目标选择、村庄与交易 |
+| [W001–W050 世界](wiki/zh-CN/worldops.md) | 50 | 区块需求、生成依赖、调色板、结构与光照预览 |
+| [N001–N050 网络](wiki/zh-CN/networkops.md) | 50 | 编解码、订阅差集、NBT、注册表、配方与界面 |
+| [M001–M050 机械](wiki/zh-CN/machineops.md) | 50 | 容器转移、原料求解、电路稳态、碰撞批处理、流体候选 |
+
+三位数字表示 7.1 接口。两位数字如 M02 仍指 [7.0 已接入的优化](#pg-directions)，分开统计。计算接口不依赖 Core。旧版启动代理维持 7.0.0。各页的参考入口已核对 Paper 26.4.1 #90 类和方法名，仅用于定位相关场景。
+
+### 安全试用四个示例
+
+1. 备份世界、插件和配置，在测试服副本停服升级。替换 `plugins/PulseGuard-7.1.0.jar`。将 `PulseGuard-Checks-7.1.0.jar` 留在服务端根目录。只用可信的本项目文件，验证器会执行指定 JAR 中的代码。
+2. 可选装 `examples/PulseGuardComputeExample.jar` 到 `plugins`。玩家管理员命令 `/pgsnapshot` 需要 `pgexample.snapshot` 权限，默认为 OP。先不启用接口，记录同一位置的原始结果。
+3. 使用开服所用的 Java，在服务端根目录离线执行下列命令。验证器检查全部 200 项，通过后仅为指定编号打印启动参数。
+
+~~~sh
+java -ea -Xmx384m -jar PulseGuard-Checks-7.1.0.jar plugins/PulseGuard-7.1.0.jar M002,E017,W003,N014
+~~~
+
+4. 将打印的完整 `-Dpulseguard.compute=…` 放在启动命令的 `-jar` 前，重启后确认日志注册 4 项。固定输入后再次运行示例。M002 计算背包再放入一组物品的空间，E017 按模式找最近玩家，W003 在已加载区块中找完整邻域，N014 筛选附近玩家。示例检查同世界和可见性，不移动物品或强制加载区块。另 196 项需由其他插件显式调用。
+5. 参数末尾可换成逗号分隔的大写编号或 `all`。仅选择实际要用的编号。校验值绑定主插件 JAR、Java 主版本及所选编号。任何一项变化都要重新生成。旧参数、重复编号或校验失败时新服务关闭，主插件继续运行。校验值用于防止沿用旧配置，不能代替可信签名。若加载器改写 JAR，需检查实际文件及[映射说明](https://docs.papermc.io/paper/dev/userdev/)。
+6. 验证失败时不要使用旧参数。停用时移除该参数并完整重启，旧服务实例也会拒绝后续调用。`/pulse reload` 不切换计算服务。Core 的[停用方法](#pg-core)独立。
+
+### 开发者接入
+
+将主插件作为编译期依赖，声明 `depend: [PulseGuard]`，或像 `examples/ComputeExample.java` 一样隔离可选桥接类。不要把 PulseGuard 服务类打入自己的插件。下例仅适用于双向通行的静态图，阻挡条件改变需重建。
+
+~~~java
+ComputeEngine api = Bukkit.getServicesManager().load(ComputeEngine.class);
+if (api == null || !api.available("E001")) return fallback.get();
+try {
+    return api.routeIslands(links);
+} catch (IllegalStateException disabled) {
+    return fallback.get();
+}
+~~~
+
+- 在主线程读取服务与世界状态，计算时使用稳定快照。回调保持无副作用。调用方提供输出缓冲，编码完成再提交，避免失败重试造成重复发包。
+- 规划模型只接受有限输入。伤害、轨迹、液体、烧炼和电路的预测不能替代真实事件、权限检查和世界更新。执行前再次核验当前状态。限制输入尺寸，禁止直接使用未经检查的玩家数据分配数组或确定搜索上限。
+- 业务验证时比较物品数量、事件顺序、发包字节及 P95/P99 MSPT。还没有多人服压力测试。
+
+### 独立计算对照
+
+JDK 25.0.5.1，固定 384 MiB 堆。三个独立进程各预热六轮、交替测量十一轮。表中为三个进程中位数的中位数，包含分配与校验，不含世界快照采集和服务查找。原始读数在 `evidence/compute/world-*.txt`。
+
+| 场景 | 参考 ns/次 | 计算内核 ns/次 |
+|---|---|---|
+| W001 · 192² 区块，4 个请求 | 101,321.9 | 107,268.8 |
+| W001 · 同范围，512 个请求 | 349,903.1 | 85,396.9 |
+| W012 · 16,384 条纯快照写入 | 641,516.7 | 67,400.0 |
+| W029 · 96² 网格，128 个目标 | 1,612,837.5 | 186,987.5 |
+
+**低密度的 W001 反而更慢**，固定网格扫描成本超过收益。W012 只适合中间状态不可见的计划，禁止借此合并红石事件。另有 197 项尚未逐项计时。见[构建与复测](wiki/zh-CN/build.md)与[历史实测](wiki/zh-CN/performance.md)。
+
+[回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/compute.md)
 
 ---
 
@@ -185,6 +252,8 @@ PulseGuard 7.0.0 是面向标准 Paper 的性能插件。普通插件可以按�
 <a id="pg-features"></a>
 
 ## 完整功能清单
+
+7.1 增加了[200 个可调用算法和分项启用说明](#pg-compute)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
 
 **先认清生效条件。** 仅放入主插件时，默认运行负载采样、区块流量记录、状态展示和按需服务。主动预生成、传送、装饰修改都需要明确命令。Core 需要单独的启动参数。九项原生设置只有离线应用并重启后才会生效。无需选择整套运行方案。
 
@@ -422,20 +491,20 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-7.0.0.jar 
 1. 在同一路线上记录保存耗时、磁盘读写、打开的文件句柄和 CPU。停服后按真实目录运行下列命令。第二条仅抽样文件头。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar plan
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
 ```
 
-2. 若压缩确实占用 CPU、样本仍有大量 Deflate 且地图工具兼容，试 `java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline`。如果瓶颈是反复打开文件且句柄充足，改为单独试 `java -jar plugins/PulseGuard-7.0.0.jar apply cache --offline`。
+2. 若压缩确实占用 CPU、样本仍有大量 Deflate 且地图工具兼容，试 `java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline`。如果瓶颈是反复打开文件且句柄充足，改为单独试 `java -jar plugins/PulseGuard-7.1.0.jar apply cache --offline`。
 3. **验收**。执行相同数量的区块修改并正常保存，重启后核对方块、容器、实体和备份工具读取结果。LZ4 仅逐渐影响新写入的记录。比较保存延迟与磁盘增长，或比较区域文件开关次数与常驻内存。样本中的未引用扇区不能当作可释放容量。
-4. **停止条件**。若容量快速消耗、句柄逼近上限、读档异常或延迟变差，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline`，缓存试验则将 `lz4` 换为 `cache`。撤销 LZ4 只改变未来写入。需要全盘恢复旧格式时使用改动前备份。
+4. **停止条件**。若容量快速消耗、句柄逼近上限、读档异常或延迟变差，停服执行 `java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline`，缓存试验则将 `lz4` 换为 `cache`。撤销 LZ4 只改变未来写入。需要全盘恢复旧格式时使用改动前备份。
 
 ### 05　跑旧图时网络线程忙，客户端地形出现慢
 
 1. 运行 `/pulse network` 和 `/pulse worlds`，检查是否已有发送距离管理。固定玩家视距、路线和代理链路，记录地形完整出现时间、网络线程 CPU、出站流量与延迟。先排除新地形生成。
-2. 在服务端根目录执行 `java -jar plugins/PulseGuard-7.0.0.jar plan`。低视距玩家收到多余区块时先评估 `send`。若许多 256–511 字节的包占用压缩 CPU 且带宽有余量，可单独测试 `java -jar plugins/PulseGuard-7.0.0.jar apply threshold --offline`。较大数据包的压缩开销占主导时，另开一轮将 `threshold` 换成 `compression`。
+2. 在服务端根目录执行 `java -jar plugins/PulseGuard-7.1.0.jar plan`。低视距玩家收到多余区块时先评估 `send`。若许多 256–511 字节的包占用压缩 CPU 且带宽有余量，可单独测试 `java -jar plugins/PulseGuard-7.1.0.jar apply threshold --offline`。较大数据包的压缩开销占主导时，另开一轮将 `threshold` 换成 `compression`。
 3. **验收**。代理前后两段要分开测。检查重连、跨世界、快速转向和抵达后的区块缺口。核对模拟距离及相同站位下的农场产出。网络 CPU 下降但出站链路排队或地形出现更慢，仍判为退化。
-4. **回退**。停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo threshold --offline`，选项名换成实际应用的那一项。带宽本就饱和时保留原值。
+4. **回退**。停服执行 `java -jar plugins/PulseGuard-7.1.0.jar undo threshold --offline`，选项名换成实际应用的那一项。带宽本就饱和时保留原值。
 
 ### 06　红石阵列很忙，又不能改变时序
 
@@ -475,16 +544,16 @@ java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
 ### 11　图片地图反复刷新时 CPU 偏高
 
 1. 确认图片插件会调用服务器地图颜色匹配接口。保留一组带渐变和透明区域的原图。固定分辨率、观看人数和刷新次数，分别记录首次渲染、后续刷新耗时和堆占用。
-2. 运行 `java -jar plugins/PulseGuard-7.0.0.jar plan`。只在 `palette` 尚可启用时停服执行 `java -jar plugins/PulseGuard-7.0.0.jar apply palette --offline`。若已经启用，检查图片插件是否自行转换颜色。
+2. 运行 `java -jar plugins/PulseGuard-7.1.0.jar plan`。只在 `palette` 尚可启用时停服执行 `java -jar plugins/PulseGuard-7.1.0.jar apply palette --offline`。若已经启用，检查图片插件是否自行转换颜色。
 3. **验收**。对比地图色块、透明区域、文字边缘和刷新顺序。将首次缓存构建成本与重复渲染分开计时。查找表本身约需 16 MiB，另有加载和构建成本。
-4. **回退**。若只有内存增长、GC 增多或图像异常，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo palette --offline`。已生成的缓存文件会保留。
+4. **回退**。若只有内存增长、GC 增多或图像异常，停服执行 `java -jar plugins/PulseGuard-7.1.0.jar undo palette --offline`。已生成的缓存文件会保留。
 
 ### 12　玩家集中登录时反复写入姓名缓存
 
 1. 先证实频繁写入的确是 `usercache.json`，同时记录认证、玩家存档和权限插件数据库的等待时间。用同一批获准测试的账号，分别记录首次登录、重复登录和正常关闭耗时。
-2. 运行 `java -jar plugins/PulseGuard-7.0.0.jar plan`。若能接受异常退出后重新查询资料的代价，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar apply usercache --offline`。正常启动、测试、正常停服，再启动复查。
+2. 运行 `java -jar plugins/PulseGuard-7.1.0.jar plan`。若能接受异常退出后重新查询资料的代价，停服执行 `java -jar plugins/PulseGuard-7.1.0.jar apply usercache --offline`。正常启动、测试、正常停服，再启动复查。
 3. **验收**。检查运行期写入次数是否下降、关闭时间是否可接受。核对姓名与 UUID、背包、白名单和权限。该项只改变资料缓存的保存时机，不应改变认证或访问控制。
-4. **回退**。若关闭变慢、强制重启常见或实际瓶颈在别处，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo usercache --offline`。崩溃可能丢失新缓存，回退不能恢复已丢记录。不要在生产服模拟崩溃。
+4. **回退**。若关闭变慢、强制重启常见或实际瓶颈在别处，停服执行 `java -jar plugins/PulseGuard-7.1.0.jar undo usercache --offline`。崩溃可能丢失新缓存，回退不能恢复已丢记录。不要在生产服模拟崩溃。
 
 ### 留下可以复核的验收记录
 
@@ -641,7 +710,7 @@ P03 在第 65 个调用者尝试加入时先移除已完成或取消的等待者
 
 #### 声明依赖
 
-把 PulseGuard JAR 作为仅编译依赖，例如在调用方 Gradle 工程的 `dependencies` 中加入 `compileOnly files('libs/PulseGuard-7.0.0.jar')`。运行时让服务端加载独立的 PulseGuard 插件，避免把它的类打入调用方 JAR。调用方的 `plugin.yml` 声明加载顺序。
+把 PulseGuard JAR 作为仅编译依赖，例如在调用方 Gradle 工程的 `dependencies` 中加入 `compileOnly files('libs/PulseGuard-7.1.0.jar')`。运行时让服务端加载独立的 PulseGuard 插件，避免把它的类打入调用方 JAR。调用方的 `plugin.yml` 声明加载顺序。
 
 ```yaml
 depend: [PulseGuard]
@@ -703,7 +772,7 @@ private void prepare(org.bukkit.World world, int blockX, int blockZ) {
 
 ## 原生配置、区域文件抽样与静态装饰
 
-PulseGuard 7.0.0 可在宿主机上预览九项原生设置、逐项应用或回退，也能只读抽样区域文件。游戏内的装饰命令只处理管理员当前区块中的盔甲架。应用原生设置、冻结和解冻都会留下持久变更，切换观察模式或移走 JAR 不会自动撤销。建议先备份配置和世界。
+PulseGuard 7.1.0 可在宿主机上预览九项原生设置、逐项应用或回退，也能只读抽样区域文件。游戏内的装饰命令只处理管理员当前区块中的盔甲架。应用原生设置、冻结和解冻都会留下持久变更，切换观察模式或移走 JAR 不会自动撤销。建议先备份配置和世界。
 
 ### 离线配置工具
 
@@ -712,7 +781,7 @@ PulseGuard 7.0.0 可在宿主机上预览九项原生设置、逐项应用或回
 在包含 `server.properties` 和 `config` 目录的**服务端根目录**打开终端。使用服务端所属账户和相同的 Java 环境。以下命令按原始 JAR 文件名编写。游戏内 `/pulse engine` 只显示帮助和区块状态接口能力。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar plan
 ```
 
 `plan` 只读。核对文件、设置项、当前值和建议值。如果目标已经符合或有自定义值，就保持原样。先测量当前开销，再选择一项进行对比。
@@ -720,7 +789,7 @@ java -jar plugins/PulseGuard-7.0.0.jar plan
 下例适用于区块压缩占用较高、存储有余量且地图工具支持 LZ4 的服务器。**先正常停服并确认面板不会自动重启。** `--offline` 表示操作者已确认停服，工具不会代为停服或检测正在运行的实例。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline
 ```
 
 再次运行 `plan` 并检查文件差异，启动后复现相同操作，比较 CPU、磁盘占用和保存延迟。应用其他选项时替换 `lz4` 即可。每次只改一项，便于判断哪一项产生了收益。
@@ -758,7 +827,7 @@ java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
 需要恢复原值时，重新停服，在相同服务器根目录使用对应选项。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline
 ```
 
 - 每次应用会在根目录创建 `.pulseguard-选项名.undo`，保存字段标识、前后值和原文件摘要。回退时检查该项记录格式和当前字段，保留其他字段的后续编辑。记录不能恢复整个文件，也无法识别同一字段先被改动又被改回的情况。不要跨服务器复制记录。
@@ -773,8 +842,8 @@ java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 在停服后的服务端根目录运行。选择一个真实存在的目录，不同世界与版本的存档结构可能不同。下列路径是两种示例，含空格的路径加引号。
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-7.0.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
 ```
 
 - **范围**。接受根目录内最多 12 层、以 `region`、`entities` 或 `poi` 结尾的相对目录，分别对应地形、实体和兴趣点。禁止绝对路径、`.`、`..` 和链接路径。按文件系统枚举顺序检查最多 4096 个目录项、64 个形如 `r.-1.2.mca` 的候选文件。单文件上限 512 MiB。跳过的候选也占名额。不递归，也不自动切换世界。
@@ -1001,6 +1070,8 @@ A 可选 10 至 600 秒，默认 120，按每秒 20 tick 换算。120 对应 2,4
 <a id="pg-faq"></a>
 
 ## 常见问题与卸载
+
+7.1 增加了[200 个可调用算法和分项启用说明](#pg-compute)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
 
 先记录 Paper 构建号、Java 版本、插件版本和最近一次改动。保留首次出错时的完整堆栈。重复热加载可能隐藏原始错误。
 

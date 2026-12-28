@@ -1,8 +1,8 @@
-# PulseGuard 7.0.0 · 底层原理与验证
+# PulseGuard 7.1.0 · 底层原理与验证
 
 [简体中文](TECHNICAL.md) · [English](TECHNICAL.en.md)　/　[Wiki HTML](Wiki.html#zh-CN/core) · [Wiki Markdown](wiki/zh-CN/core.md)
 
-[Paper 服务器性能优化](README.md) · [命令与配置手册](REFERENCE.md) · [服主操作手册](OPERATIONS.md) · [更新记录](CHANGELOG.md)
+[Paper 服务器性能优化](README.md) · [命令与配置手册](REFERENCE.md) · [服主操作手册](OPERATIONS.md) · [200 项计算接口手册](COMPUTE.md) · [更新记录](CHANGELOG.md)
 
 <a id="pg-toc"></a>
 
@@ -1027,7 +1027,9 @@ Paper 把状态分为空、已有物品但未满、全满。它在空槽后遇�
 
 ## 兼容性与验证
 
-PulseGuard 7.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Paper 运行要求](https://docs.papermc.io/paper/getting-started/)，1.21.11 推荐 Java 21，表中的 26.x 使用 Java 25。主插件没有必需的前置插件。可选 [Core](#pg-core) 内含独立命名空间的 ASM 9.9.1。
+7.1 增加了[200 个可调用算法和分项启用说明](wiki/zh-CN/compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
+
+PulseGuard 7.1.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Paper 运行要求](https://docs.papermc.io/paper/getting-started/)，1.21.11 推荐 Java 21，表中的 26.x 使用 Java 25。主插件没有必需的前置插件。可选 [Core](#pg-core) 内含独立命名空间的 ASM 9.9.1。
 
 ### 实际核对的构建
 
@@ -1064,7 +1066,7 @@ PulseGuard 7.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Pap
 
 ### 如何理解验证结果
 
-- 主插件用八套 Paper API 独立编译，每套生成的 106 个类均与发布 JAR 逐一匹配。33 组共 239 项 JUnit 测试通过。覆盖配置迁移、监听器重载、事件取消、权限、区块调度与字节码改写等场景。
+- 主插件用八套 Paper API 独立编译，每套生成的 139 个类均与发布 JAR 逐一匹配。34 组共 244 项 JUnit 测试通过。覆盖配置迁移、监听器重载、事件取消、权限、区块调度与字节码改写等场景。
 - 用 JDK 25 加载实际 Core 与每个构建的 Paper 类，再解析目标类的声明方法。A 另用 Java 21 复核。每行成功链接的类数与目标类数一致，转换错误和缺失依赖均为 0。
 - A–C 额外加载的 `Vec2` 没有后续版本的 `hashCode` 方法，E–H 额外加载的 `Feature` 缺少早期版本的目标循环。这些类都在对应目标清单之外，按指纹保留原类。D 没有额外跳过。
 - A 和 H 各自对照了原始与启用 Core 的 JVM 输出。每版 `GeometryProbe` 检查 100,000 组几何输入。`CodecProbe` 检查 600,022 次整数编码、513 个固定位集、320 组压缩数组及 8 组各 4,096 项调色板映射。两项实验在各自版本内的输出摘要分别一致。复测步骤见[碰撞](#pg-collision)与[编解码](#pg-networkio)。
@@ -1088,6 +1090,8 @@ PulseGuard 7.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Pap
 <a id="pg-performance"></a>
 
 ## 性能实验与复现
+
+7.1 增加了[200 个可调用算法和分项启用说明](wiki/zh-CN/compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
 
 **适用范围**　F07 / F09 仅作条件路径展示，未计入 51 项。调用入口或触发条件的限制见[排除说明](wiki/zh-CN/directions.md)。
 
@@ -1194,6 +1198,8 @@ java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "buil
 <a id="pg-research"></a>
 
 ## 服务器优化研究与取舍
+
+7.1 增加了[200 个可调用算法和分项启用说明](wiki/zh-CN/compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。 参考 [Lithium 漏斗研究](https://github.com/CaffeineMC/lithium/blob/develop/common/src/main/java/net/caffeinemc/mods/lithium/mixin/block/hopper/README.md)对失败转移和比较器副作用的区分，M005 只复用纯判断。参考方法仅用于说明场景，不代表相应内部方法已被替换。
 
 源码链接锁定到具体提交与行号。不同分支或 Paper 构建可能已有类似处理，服主无需安装这些分支或模组。研究仅查阅公开静态文件及商品说明，没有运行这些第三方插件或取得付费包内部源码。
 
@@ -1347,15 +1353,17 @@ C2ME 预编码常用 NBT 字段名，通过专用写入器管理堆外缓冲区�
 ### 构建命令
 
 ~~~sh
-gradle clean test jar coreClasses
+gradle clean test jar coreClasses verifyExample
 python verify/pack_core.py
-python verify/check.py --jar build/libs/PulseGuard-7.0.0.jar
+python verify/check.py --jar build/libs/PulseGuard-7.1.0.jar
+python verify/generate_compute.py --check
+python verify/build_compute_pages.py --check
 python verify/build_wiki.py wiki Wiki.html
 python verify/build_readme.py wiki .
 python verify/check_directions.py
 ~~~
 
-- `build/libs/PulseGuard-7.0.0.jar` 为插件和离线工具。`build/libs/PulseGuard-Core-7.0.0.jar` 为可选组件。打包程序对 Gradle 缓存的 ASM、ASM Tree 和 ASM Analysis 9.9.1 三个 JAR 核对固定摘要，再重定位到私有包名。BSD 许可随 Core 提供。
+- `build/libs/PulseGuard-7.1.0.jar` 为插件和离线工具。`build/libs/PulseGuard-Core-7.0.0.jar` 为可选组件。打包程序对 Gradle 缓存的 ASM、ASM Tree 和 ASM Analysis 9.9.1 三个 JAR 核对固定摘要，再重定位到私有包名。BSD 许可随 Core 提供。
 - `verify/check.py` 校验固定 Paper API 和编译依赖，逐类对照主插件。它不验证运行中的世界。更换编译器或依赖后，类指纹可能变化。
 - `verify/build_wiki.py` 从成对的 Markdown 文件生成两种语言共用的 HTML。同一页面的文件名、标题层级和次序须对应。`wiki/order.txt` 定义页面顺序。
 
@@ -1410,6 +1418,17 @@ java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_di
 ~~~sh
 javac -proc:none --release 21 -cp "$ASM_JAR" -d build/probe verify/Callers.java
 java -cp "build/probe:$ASM_JAR" Callers "$PAPER_IMPL" "evidence/core/$API_ID.txt"
+~~~
+
+### 7.1 的离线验证
+
+`gradle verifyCompute` 运行四组算法对照。`gradle verifyExample` 编译示例并在 800 份固定输入上比较示例与回退分支。服务测试还覆盖错误参数、版本不匹配、注册、注销和关闭后 200 个入口的拒绝路径。`build/libs/PulseGuard-Checks-7.1.0.jar` 仅供离线使用。可选示例生成在 `build/examples`。不要复制验证器到插件目录。
+
+`evidence/compute/catalog.tsv` 提供 200 个编号、方法、两种语言和参考方法。更新时先改各组算法和测试，运行 `python verify/generate_compute.py` 与 `python verify/build_compute_pages.py`，再构建手册。重新计时可在源码目录运行下面的命令。Windows 类路径改用分号。
+
+~~~sh
+java -ea -Xmx384m -jar build/libs/PulseGuard-Checks-7.1.0.jar build/libs/PulseGuard-7.1.0.jar M002,E017,W003,N014
+java -ea -Xms384m -Xmx384m -cp "build/libs/PulseGuard-7.1.0.jar:build/libs/PulseGuard-Checks-7.1.0.jar" io.pulseguard.lab.WorldBench
 ~~~
 
 [回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/build.md)

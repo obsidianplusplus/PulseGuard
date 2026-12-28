@@ -11,6 +11,8 @@ import org.bukkit.event.*;
 import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import io.pulseguard.lab.ComputeEngine;
+import org.bukkit.plugin.ServicePriority;
 import java.io.*;
 import java.nio.file.*;
 import java.time.Instant;
@@ -26,6 +28,7 @@ public class PulseGuard extends JavaPlugin implements Listener {
     private final AtomicBoolean reporting=new AtomicBoolean();
     private final ChunkBroker broker=new ChunkBroker();
     public ChunkBroker chunks(){return broker;}
+    private ComputeEngine computations;
     private WorldTuner tuner;
     private Sensors sensors;
     private Suite suite;
@@ -50,10 +53,25 @@ public class PulseGuard extends JavaPlugin implements Listener {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
+        startComputations();
         getServer().getPluginManager().registerEvents(this,this);
         getServer().getPluginManager().registerEvents(panel,this);
         getLogger().info("模式 "+mode+"，/pulse status 查看负载，/pulse mode observe 可还原并停止自动调节。");
     }
+    private void startComputations() {
+        try {
+            String proof = System.getProperty("pulseguard.compute", "");
+            if (proof.isBlank()) return;
+            ComputeEngine engine = ComputeEngine.open(getFile().toPath(), proof);
+            getServer().getServicesManager().register(ComputeEngine.class, engine, this, ServicePriority.Normal);
+            computations = engine;
+            getLogger().info("计算接口已注册，可用 " + engine.enabled().size() + " 项。仅在其他插件调用时执行。");
+        } catch (IOException | RuntimeException | LinkageError ex) {
+            getLogger().warning("计算接口未开启。请重新离线验证同一 JAR 与 Java 版本。"
+                    + ex.getClass().getSimpleName());
+        }
+    }
+
     private void configure() throws IOException, InvalidConfigurationException {
         var input=ConfigFile.read(this);
         var yaml=input.values();
@@ -74,6 +92,11 @@ public class PulseGuard extends JavaPlugin implements Listener {
         peakNanos=overheadNanos=adjustments=0;
     }
     @Override public void onDisable() {
+        if (computations != null) {
+            computations.close();
+            getServer().getServicesManager().unregister(ComputeEngine.class, computations);
+            computations = null;
+        }
         broker.close();
         if (generation!=null) generation.close();
         if (suite!=null) suite.close();

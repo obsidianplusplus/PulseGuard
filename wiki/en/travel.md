@@ -40,7 +40,7 @@ PulseGuard holds no permanent chunk cache or plugin loading tickets. `READY` des
 
 ### Declare a dependency
 
-Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-7.0.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
+Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-7.1.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
 
 ```yaml
 depend: [PulseGuard]

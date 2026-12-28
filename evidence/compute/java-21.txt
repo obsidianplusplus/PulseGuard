@@ -1,0 +1,7 @@
+-Xverify:all -ea -Xmx384m
+Entity kernel checks passed: 50
+MechanicsCheck PASS 50 methods, 240 seeded rounds, 916562 checks
+NetworkCheck passed assertions = 391544
+WorldCheck: W001-W050, 240 deterministic trials and boundary checks passed
+PASS 200 distinct callable methods. No server or world was started.
+800 fallback comparisons verified separately in the Gradle example test on JDK 25.

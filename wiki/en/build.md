@@ -6,15 +6,17 @@ Use the PulseGuard directory in the source archive as the project root. Requirem
 ## Build commands
 
 ~~~sh
-gradle clean test jar coreClasses
+gradle clean test jar coreClasses verifyExample
 python verify/pack_core.py
-python verify/check.py --jar build/libs/PulseGuard-7.0.0.jar
+python verify/check.py --jar build/libs/PulseGuard-7.1.0.jar
+python verify/generate_compute.py --check
+python verify/build_compute_pages.py --check
 python verify/build_wiki.py wiki Wiki.html
 python verify/build_readme.py wiki .
 python verify/check_directions.py
 ~~~
 
-- `build/libs/PulseGuard-7.0.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-7.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
+- `build/libs/PulseGuard-7.1.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-7.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
 - `verify/check.py` verifies pinned API and compilation dependencies and compares the plugin class by class. It does not check running worlds. Different compiler or dependency versions can affect fingerprints.
 - `verify/build_wiki.py` turns paired Markdown files into one bilingual HTML file. Keep matching file names, heading levels and order across translations. Page order comes from `wiki/order.txt`.
 
@@ -69,4 +71,15 @@ Use the project's ASM 9.9.1 dependency. In Bash set `ASM_JAR` to the ASM core li
 ~~~sh
 javac -proc:none --release 21 -cp "$ASM_JAR" -d build/probe verify/Callers.java
 java -cp "build/probe:$ASM_JAR" Callers "$PAPER_IMPL" "evidence/core/$API_ID.txt"
+~~~
+
+## Offline verification for 7.1
+
+`gradle verifyCompute` runs all four groups. `gradle verifyExample` compiles the example and compares 800 seeded inputs with the fallback. Service tests also cover bad settings, mismatches, registration, removal and rejection across 200 methods after close. Use `build/libs/PulseGuard-Checks-7.1.0.jar` offline only. The optional example is in `build/examples`. Keep the verifier outside plugins.
+
+`evidence/compute/catalog.tsv` records 200 IDs, methods, both languages and reference methods. Edit the kernels and tests first, then run `python verify/generate_compute.py` and `python verify/build_compute_pages.py` before rebuilding the books. Repeat the measurements below from a built source checkout. On Windows use a semicolon for classpath separation.
+
+~~~sh
+java -ea -Xmx384m -jar build/libs/PulseGuard-Checks-7.1.0.jar build/libs/PulseGuard-7.1.0.jar M002,E017,W003,N014
+java -ea -Xms384m -Xmx384m -cp "build/libs/PulseGuard-7.1.0.jar:build/libs/PulseGuard-Checks-7.1.0.jar" io.pulseguard.lab.WorldBench
 ~~~

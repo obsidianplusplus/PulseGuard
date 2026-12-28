@@ -1,6 +1,8 @@
 # Administrator commands, permissions and panel
 [简体中文](../zh-CN/commands.md) · [English](../en/commands.md)
 
+7.1 adds [200 callable operations and selective activation](compute.md). The service starts disabled. Existing 7.0 functionality remains independent.
+
 In game, use `/pulse` or its full alias `/pulseguard`. Most server consoles omit the leading `/`. With no subcommand the default is `status`. Replace `<required>` and `[optional]` arguments without typing the brackets. World names, coordinates and radii each take one argument. Subcommands are case-insensitive. Tab completion helps with loaded world names. The console can use every command below unless marked “player only”.
 
 ## Permissions and scope
@@ -174,10 +176,10 @@ Add the scoreboard tag `pulse.static` only to decorative stands that need no ani
 Run these in a system terminal. Substitute the actual JAR path. `plan` is read-only. Stop the server and back it up before changes. `--offline` is your confirmation that it has stopped. Each `apply` or `undo` takes one lower-case option. The last two examples apply and reverse a change. Use them separately as needed.
 
 ```text
-java -jar plugins/PulseGuard-7.0.0.jar plan
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
-java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline
 ```
 
 `regions <directory> --offline` samples region metadata read-only. Use a relative path of at most 12 components under the server root ending in `region`, `entities` or `poi`. Links and traversal components are rejected. It examines up to 4,096 directory entries and 64 candidate region files, skipping files larger than 512 MiB. Results show codecs, external references and unreferenced sectors. Those sectors may be reused by future writes, so avoid treating them as reclaimable space.

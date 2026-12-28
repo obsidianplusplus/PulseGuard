@@ -1,0 +1,14 @@
+name: PulseGuardComputeExample
+version: '1.0.0'
+main: example.pulseguard.ComputeExample
+api-version: '1.21.11'
+softdepend: [PulseGuard]
+commands:
+  pgsnapshot:
+    description: Show a private, read-only local snapshot.
+    permission: pgexample.snapshot
+    usage: /pgsnapshot
+permissions:
+  pgexample.snapshot:
+    description: Read a private snapshot as an online player.
+    default: op

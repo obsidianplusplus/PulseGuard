@@ -1,7 +1,9 @@
 # Compatibility and verification
 [简体中文](../zh-CN/compatibility.md) · [English](../en/compatibility.md)
 
-PulseGuard 7.0.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](core.md) bundles privately namespaced ASM 9.9.1.
+7.1 adds [200 callable operations and selective activation](compute.md). The service starts disabled. Existing 7.0 functionality remains independent.
+
+PulseGuard 7.1.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](core.md) bundles privately namespaced ASM 9.9.1.
 
 ## Builds checked
 
@@ -38,7 +40,7 @@ This table counts code sites per build. The [new catalog](directions.md) groups 
 
 ## Interpreting verification results
 
-- Independent builds against eight Paper API artifacts each produced 106 classes matching the release JAR byte for byte. 239 JUnit tests passed across 33 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
+- Independent builds against eight Paper API artifacts each produced 139 classes matching the release JAR byte for byte. 244 JUnit tests passed across 34 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
 - JDK 25 loaded the actual Core and each build’s Paper classes, then resolved declared methods for the target classes. Build A also passed on Java 21. Linked class totals matched every row, with zero transformation errors and zero missing dependencies.
 - A–C load an extra `Vec2` without the later `hashCode` method. E–H load a `Feature` variant without the earlier loop. These dependencies fall outside each target list and keep their original bytes. D has no extra skip.
 - A and H each ran a baseline JVM and a JVM with Core. Per build, `GeometryProbe` checked 100,000 geometry inputs. `CodecProbe` covered 600,022 integer encodings, 513 fixed-width bit sets, 320 packed arrays and eight palette translations of 4,096 entries each. Output digests matched within each build for both probes. See [collision](collision.md) and [codecs](networkio.md) for replay instructions.

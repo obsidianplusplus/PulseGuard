@@ -1,5 +1,5 @@
 {
-  "total": 239,
+  "total": 244,
   "failures": 0,
   "skipped": 0,
   "classes": {
@@ -199,6 +199,13 @@
       "fallsBackToCurrentAfterAnEmptyWindowAndPreservesSignedCoordinates()": "PASS",
       "zeroCapacityAlwaysFailsOpenAndInvalidSizesAreRejected()": "PASS",
       "rotationKeepsExactlyOneCompleteWindowAndClearDropsBoth()": "PASS"
+    },
+    "io.pulseguard.lab.ComputeActivationTest": {
+      "serviceIsRemovedAndOldHandlesCloseOnDisable()": "PASS",
+      "closedServiceBlocksAll200BeforeTouchingInput()": "PASS",
+      "changedBytecodeOrSelectionForcesFallback()": "PASS",
+      "unverifiedStartupLeavesThePluginUsable()": "PASS",
+      "rejectsTyposAndOldIds()": "PASS"
     },
     "io.pulseguard.MachineBudgetTest": {
       "tokenRefillPreservesFractionsWithoutFixedWindowBurst()": "PASS",

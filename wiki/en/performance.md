@@ -1,6 +1,8 @@
 # Performance experiments
 [简体中文](../zh-CN/performance.md) · [English](../en/performance.md)
 
+7.1 adds [200 callable operations and selective activation](compute.md). The service starts disabled. Existing 7.0 functionality remains independent.
+
 **Scope**　F07 / F09 are conditional paths excluded from the 51. See the [catalog](directions.md) for caller and input limitations.
 
 The results distinguish isolated calls using real Paper classes from simulated scheduling and live deployment. No multiplayer load test ran. Results apply to the stated local JVM and inputs.

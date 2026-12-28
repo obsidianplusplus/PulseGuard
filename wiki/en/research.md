@@ -1,6 +1,8 @@
 # Server optimization research and trade-offs
 [简体中文](../zh-CN/research.md) · [English](../en/research.md)
 
+7.1 adds [200 callable operations and selective activation](compute.md). The service starts disabled. Existing 7.0 functionality remains independent. [Lithium’s hopper notes](https://github.com/CaffeineMC/lithium/blob/develop/common/src/main/java/net/caffeinemc/mods/lithium/mixin/block/hopper/README.md) distinguish failed transfers from comparator side effects. M005 reuses only pure decisions. Reference methods illustrate use cases and do not imply server interception.
+
 Source links pin commits and line ranges. Other branches or Paper builds may already include similar changes. No fork or mod installation is required. The review used public static files and product descriptions. No third-party plugin was run or paid binary inspected for this review.
 
 ## Code choices in 7.0

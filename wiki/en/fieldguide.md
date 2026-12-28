@@ -39,20 +39,20 @@ Run `plan`, `regions`, `apply` and `undo` from the server root. Before using `--
 1. Record save time, disk traffic, open handles and CPU along one route. After shutdown use the actual world directory in the following commands. The second samples headers only.
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar plan
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
 ```
 
-2. If compression is expensive, Deflate records are common and your map tools are compatible, test `java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline`. If repeated opens dominate and handle limits permit, separately test `java -jar plugins/PulseGuard-7.0.0.jar apply cache --offline`.
+2. If compression is expensive, Deflate records are common and your map tools are compatible, test `java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline`. If repeated opens dominate and handle limits permit, separately test `java -jar plugins/PulseGuard-7.1.0.jar apply cache --offline`.
 3. **Check** the same number of chunk edits and a clean save. After restart verify blocks, containers, entities and backup readability. LZ4 gradually affects newly written records. Compare save latency against disk growth, or file open and close counts against resident memory. Unreferenced sectors in the sample cannot be counted as reclaimable capacity.
-4. **Revert** if space runs out quickly, handles approach the limit, loading fails or latency increases. Stop the server and run `java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline`. Replace `lz4` with `cache` for the file cache trial. Undoing LZ4 affects future writes only. Use the original backup if you need the previous format throughout.
+4. **Revert** if space runs out quickly, handles approach the limit, loading fails or latency increases. Stop the server and run `java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline`. Replace `lz4` with `cache` for the file cache trial. Undoing LZ4 affects future writes only. Use the original backup if you need the previous format throughout.
 
 ## 05　Networking threads run hot and old terrain appears slowly
 
 1. Use `/pulse network` and `/pulse worlds` to identify existing distance management. Fix client view distances, route and proxy chain. Record time until all terrain appears, networking CPU, outgoing traffic and latency. Rule out new terrain generation first.
-2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan` from the server root. Evaluate `send` first for clients with low view distances receiving excess chunks. If many 256–511 byte packets consume compression CPU and bandwidth is available, separately test `java -jar plugins/PulseGuard-7.0.0.jar apply threshold --offline`. If compression of larger packets dominates, run a different trial replacing `threshold` with `compression`.
+2. Run `java -jar plugins/PulseGuard-7.1.0.jar plan` from the server root. Evaluate `send` first for clients with low view distances receiving excess chunks. If many 256–511 byte packets consume compression CPU and bandwidth is available, separately test `java -jar plugins/PulseGuard-7.1.0.jar apply threshold --offline`. If compression of larger packets dominates, run a different trial replacing `threshold` with `compression`.
 3. **Check** both sides of any proxy independently. Test reconnects, world changes, quick turns and missing chunks after arrival. Verify simulation distance and farm output from the same position. Lower networking CPU still counts as a regression if outgoing traffic queues or terrain arrives later.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo threshold --offline`, substituting the option actually applied. Keep existing settings if bandwidth is already saturated.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.1.0.jar undo threshold --offline`, substituting the option actually applied. Keep existing settings if bandwidth is already saturated.
 
 ## 06　A busy redstone array must keep precise timing
 
@@ -92,16 +92,16 @@ java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
 ## 11　Repeated image map refreshes consume CPU
 
 1. Confirm the image plugin calls the server's map color matching API. Keep originals with gradients and transparent regions. Fix resolution, viewer count and refresh count. Measure the first render, later refreshes and heap separately.
-2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan`. Only if `palette` is offered, stop the server and run `java -jar plugins/PulseGuard-7.0.0.jar apply palette --offline`. If already enabled, check whether the image plugin converts colors itself.
+2. Run `java -jar plugins/PulseGuard-7.1.0.jar plan`. Only if `palette` is offered, stop the server and run `java -jar plugins/PulseGuard-7.1.0.jar apply palette --offline`. If already enabled, check whether the image plugin converts colors itself.
 3. **Check** palette colors, transparent regions, text edges and refresh order. Time first cache construction separately from repeated rendering. The lookup table itself takes about 16 MiB, with extra loading and construction costs.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo palette --offline` if only memory grows, GC increases or images change unexpectedly. Generated cache files remain.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.1.0.jar undo palette --offline` if only memory grows, GC increases or images change unexpectedly. Generated cache files remain.
 
 ## 12　Login waves repeatedly write the player name cache
 
 1. Confirm that frequent writes actually target `usercache.json`. Separately record time waiting on authentication, player saves and permission databases. Use the same authorized accounts to measure initial login, repeat login and clean shutdown.
-2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan`. If repeating profile lookups after an abnormal exit is acceptable, shut down and run `java -jar plugins/PulseGuard-7.0.0.jar apply usercache --offline`. Start normally, run the test, shut down cleanly and restart to check.
+2. Run `java -jar plugins/PulseGuard-7.1.0.jar plan`. If repeating profile lookups after an abnormal exit is acceptable, shut down and run `java -jar plugins/PulseGuard-7.1.0.jar apply usercache --offline`. Start normally, run the test, shut down cleanly and restart to check.
 3. **Check** whether runtime writes decrease and shutdown remains acceptable. Verify names and UUIDs, inventories, whitelist and permissions. This changes when profile data is cached on disk. Authentication and access control should stay intact.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo usercache --offline` if shutdown slows, forced restarts are common or another component is the bottleneck. A crash can lose new cache records. Undo cannot recover lost entries. Never simulate a crash on production.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.1.0.jar undo usercache --offline` if shutdown slows, forced restarts are common or another component is the bottleneck. A crash can lose new cache records. Undo cannot recover lost entries. Never simulate a crash on production.
 
 ## Keep an auditable record
 

@@ -1,6 +1,8 @@
 # 服务器优化研究与取舍
 [简体中文](../zh-CN/research.md) · [English](../en/research.md)
 
+7.1 增加了[200 个可调用算法和分项启用说明](compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。 参考 [Lithium 漏斗研究](https://github.com/CaffeineMC/lithium/blob/develop/common/src/main/java/net/caffeinemc/mods/lithium/mixin/block/hopper/README.md)对失败转移和比较器副作用的区分，M005 只复用纯判断。参考方法仅用于说明场景，不代表相应内部方法已被替换。
+
 源码链接锁定到具体提交与行号。不同分支或 Paper 构建可能已有类似处理，服主无需安装这些分支或模组。研究仅查阅公开静态文件及商品说明，没有运行这些第三方插件或取得付费包内部源码。
 
 ## 7.0 的代码取舍

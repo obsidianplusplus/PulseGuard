@@ -1,5 +1,5 @@
 name: PulseGuard
-version: '7.0.0'
+version: '7.1.0'
 main: io.pulseguard.PulseGuard
 api-version: '1.21.11'
 description: Low-overhead Paper operations, asynchronous chunk reuse and optional adaptive tuning

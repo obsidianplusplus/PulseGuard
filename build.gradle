@@ -1,7 +1,7 @@
 plugins { id 'java' }
 
 group = 'io.pulseguard'
-version = '7.0.0'
+version = '7.1.0'
 repositories {
     mavenCentral()
     maven { url = uri('https://repo.papermc.io/repository/maven-public/') }
@@ -28,7 +28,62 @@ tasks.withType(JavaCompile).configureEach {
 }
 test { useJUnitPlatform() }
 jar {
-    manifest { attributes('Main-Class': 'io.pulseguard.EngineTool') }
+    manifest { attributes('Main-Class': 'io.pulseguard.EngineTool', 'paperweight-mappings-namespace':'mojang') }
     preserveFileTimestamps = false
     reproducibleFileOrder = true
 }
+
+// Offline comparison code is never included in the server plugin.
+sourceSets {
+    labChecks {
+        java.srcDir 'verify/lab'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+tasks.register('verifyCompute', JavaExec) {
+    dependsOn labChecksClasses
+    classpath = sourceSets.labChecks.runtimeClasspath
+    mainClass = 'io.pulseguard.lab.ContractCheck'
+    enableAssertions = true
+    maxHeapSize = '384m'
+}
+tasks.register('computeChecksJar', Jar) {
+    dependsOn verifyCompute
+    from sourceSets.labChecks.output
+    archiveBaseName = 'PulseGuard-Checks'
+    manifest { attributes('Main-Class':'io.pulseguard.lab.RunChecks') }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+test { dependsOn verifyCompute }
+jar { dependsOn verifyCompute, computeChecksJar }
+
+sourceSets {
+    example {
+        java.srcDir 'examples'
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+    }
+    exampleComparison {
+        java.srcDir 'verify'
+        java.include 'ExampleComparison.java'
+        compileClasspath += sourceSets.example.output + sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += compileClasspath
+    }
+}
+tasks.register('exampleJar', Jar) {
+    from sourceSets.example.output
+    from('examples/example-plugin.yml') { rename { 'plugin.yml' } }
+    destinationDirectory = layout.buildDirectory.dir('examples')
+    archiveFileName = 'PulseGuardComputeExample.jar'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.register('verifyExample', JavaExec) {
+    dependsOn jar, exampleJar, exampleComparisonClasses
+    classpath = sourceSets.exampleComparison.runtimeClasspath
+    mainClass = 'io.pulseguard.lab.ExampleComparison'
+    enableAssertions = true
+    args jar.archiveFile.get().asFile.absolutePath
+}
+check { dependsOn verifyExample }

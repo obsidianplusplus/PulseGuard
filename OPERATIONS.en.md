@@ -1,30 +1,33 @@
-# PulseGuard 7.0.0 · Operator handbook
+# PulseGuard 7.1.0 · Operator handbook
 
 [简体中文](OPERATIONS.md) · [English](OPERATIONS.en.md)　/　[Wiki HTML](Wiki.html#en/home) · [Wiki Markdown](wiki/en/home.md)
 
-[Paper performance toolkit](README.en.md) · [Command and settings reference](REFERENCE.en.md) · [Technical handbook](TECHNICAL.en.md) · [Release notes](CHANGELOG.en.md)
+[Paper performance toolkit](README.en.md) · [Command and settings reference](REFERENCE.en.md) · [Technical handbook](TECHNICAL.en.md) · [200 compute operations](COMPUTE.en.md) · [Release notes](CHANGELOG.en.md)
 
 <a id="pg-toc"></a>
 
 ## Contents
 
 1. [Getting started](#pg-home)
-2. [51 server optimizations introduced in 7.0](#pg-directions)
-3. [Complete feature catalog](#pg-features)
-4. [Core internals](#pg-core)
-5. [Server operator's validation guide](#pg-fieldguide)
-6. [Chunk pregeneration](#pg-chunks)
-7. [Chunk preparation and travel](#pg-travel)
-8. [Native settings, region sampling and static decorations](#pg-tools)
-9. [Optional automatic controls and vanilla behavior](#pg-gameplay)
-10. [Administration and performance diagnosis](#pg-admin)
-11. [Troubleshooting and removal](#pg-faq)
+2. [200 compute operations in 7.1](#pg-compute)
+3. [51 server optimizations introduced in 7.0](#pg-directions)
+4. [Complete feature catalog](#pg-features)
+5. [Core internals](#pg-core)
+6. [Server operator's validation guide](#pg-fieldguide)
+7. [Chunk pregeneration](#pg-chunks)
+8. [Chunk preparation and travel](#pg-travel)
+9. [Native settings, region sampling and static decorations](#pg-tools)
+10. [Optional automatic controls and vanilla behavior](#pg-gameplay)
+11. [Administration and performance diagnosis](#pg-admin)
+12. [Troubleshooting and removal](#pg-faq)
 
 <a id="pg-home"></a>
 
 ## Getting started
 
-PulseGuard 7.0.0 targets standard Paper servers. The plugin prepares selected terrain, skips complete chunks and shares reads for the same destination. Optional Core optimizes entity decisions, path reconstruction, collisions, hoppers, redstone, section conversion and packet encoding. A fresh install retains gameplay timing.
+7.1 adds [200 callable operations and selective activation](#pg-compute). The service starts disabled. Existing 7.0 functionality remains independent.
+
+PulseGuard 7.1.0 targets standard Paper servers. The plugin prepares selected terrain, skips complete chunks and shares reads for the same destination. Optional Core optimizes entity decisions, path reconstruction, collisions, hoppers, redstone, section conversion and packet encoding. A fresh install retains gameplay timing.
 
 Start with [51 changes in 7.0](#pg-directions), then see [entities and paths](wiki/en/mob7.md), [terrain and light](wiki/en/world7.md), [tracking and packets](wiki/en/network7.md) or [common methods](wiki/en/foundation7.md). P01–P03, P05 and P06 run in the plugin. Another 46 changes require [Core](#pg-core).
 
@@ -32,7 +35,7 @@ Start with the [feature catalog](#pg-features) or [twelve practical cases](#pg-f
 
 ### First launch
 
-1. Back up worlds and configuration, stop the server and remove older PulseGuard JARs. Put only `PulseGuard-7.0.0.jar` in `plugins/`. Keep Core outside this directory.
+1. Back up worlds and configuration, stop the server and remove older PulseGuard JARs. Put only `PulseGuard-7.1.0.jar` in `plugins/`. Keep Core outside this directory.
 2. Start Paper as usual. Run `/pulse status` or open `/pulse panel` in game. Fresh defaults preserve distances, simulation, spawning, redstone, hoppers and items.
 3. After an upgrade, review `plugins/PulseGuard/settings.yml`. Existing installations retain their effective settings. See [Configuration and migration](wiki/en/config.md).
 4. To reduce temporary objects in server code, follow the [Core instructions](#pg-core) on a staging server and add the JVM startup option. The plugin never installs Core automatically.
@@ -62,6 +65,70 @@ Switch between English and Chinese at the top. The offline HTML includes search,
 Review the [allocation experiments](wiki/en/performance.md) or explore [open-source and commercial research](wiki/en/research.md) to distinguish implemented techniques from candidates.
 
 [Contents](#pg-toc) · [Read this page](wiki/en/home.md)
+
+---
+
+<a id="pg-compute"></a>
+
+## 200 compute operations in 7.1
+
+**All 200 start disabled.** The main plugin exposes `ComputeEngine`. A consuming plugin replaces its own scans, sorts, planning or encoding with selected methods. Only an explicit caller using verified, enabled operations changes that workload. Servers without callers can leave the service off. No new Paper methods are patched automatically.
+
+| Group | Count | Examples |
+|---|---|---|
+| [E001–E050 Entities](wiki/en/entityops.md) | 50 | Shared routes, memory filters, targeting, villages and trading |
+| [W001–W050 Worlds](wiki/en/worldops.md) | 50 | Chunk demand, dependencies, palettes, structures and lighting previews |
+| [N001–N050 Networking](wiki/en/networkops.md) | 50 | Codecs, audience differences, NBT, registries, recipes and interfaces |
+| [M001–M050 Machines](wiki/en/machineops.md) | 50 | Transfers, ingredient matching, steady circuits, collision batches and fluids |
+
+Three-digit IDs identify the 7.1 service. Two-digit IDs like M02 refer to [previously integrated 7.0 changes](#pg-directions). Counts remain separate. The service needs no Core. The startup agent remains at 7.0.0. Related class and method names in Paper 26.4.1 #90 are context only.
+
+### Trying the four example integrations
+
+1. Keep backups of your world, plugins and settings. Stop a staging copy, replace the main plugin with `plugins/PulseGuard-7.1.0.jar` and leave `PulseGuard-Checks-7.1.0.jar` in the server root. The verifier executes the supplied JAR. Use only trusted project artifacts.
+2. Optionally copy `examples/PulseGuardComputeExample.jar` into `plugins` on staging. The player command `/pgsnapshot` requires `pgexample.snapshot`, defaulting to OP. Record fallback output before enabling the service.
+3. Run this command offline from the server root using the server's Java version. It checks all 200 operations. Only after success does it print an argument for the requested IDs.
+
+~~~sh
+java -ea -Xmx384m -jar PulseGuard-Checks-7.1.0.jar plugins/PulseGuard-7.1.0.jar M002,E017,W003,N014
+~~~
+
+4. Put the complete printed `-Dpulseguard.compute=…` before `-jar`. Restart and confirm four operations registered. Repeat on stable inputs. M002 estimates space for an extra stack, E017 finds the nearest players by mode, W003 finds complete neighborhoods of loaded chunks and N014 selects nearby players. The example checks world and visibility, moves no items and forces no chunk loads. The remaining 196 require explicit consumers.
+5. Replace the final argument with a comma-separated list of uppercase IDs or `all`. Start with the IDs your plugin uses. The verification value binds the exact JAR, Java feature release and selection. Generate a fresh value after any change. Stale, malformed or duplicate selections leave the service off while the plugin continues to run. This checks configuration freshness, not authenticity. If a loader rewrites the JAR, check the actual file and [mapping documentation](https://docs.papermc.io/paper/dev/userdev/).
+6. Never retain old arguments after failed verification. Remove the compute argument and restart to disable. Old service references reject subsequent calls. `/pulse reload` does not toggle it. Core has its [own rollback](#pg-core).
+
+### Integration for plugin authors
+
+Use the main JAR as a compile-only dependency and declare `depend: [PulseGuard]`, or isolate optional access behind a bridge like `examples/ComputeExample.java`. Do not bundle service classes. The example below requires reciprocal graph edges. Rebuild after obstacle changes.
+
+~~~java
+ComputeEngine api = Bukkit.getServicesManager().load(ComputeEngine.class);
+if (api == null || !api.available("E001")) return fallback.get();
+try {
+    return api.routeIslands(links);
+} catch (IllegalStateException disabled) {
+    return fallback.get();
+}
+~~~
+
+- Read the service and world on the main thread and process stable snapshots. Keep callbacks pure. Callers own output buffers. Stage encoded writes and commit only after success to prevent duplicate sends.
+- Planning models use limited inputs. Combat, trajectory, fluid, furnace and circuit previews must preserve real events, permissions and world updates. Revalidate state before acting. Never use unbounded player input as array sizes or search limits.
+- Compare item totals, event order, packet bytes and P95/P99 MSPT. No multiplayer load test has been run.
+
+### Isolated comparisons
+
+JDK 25.0.5.1, fixed 384 MiB heap. Three processes, six warmup rounds and eleven alternating measurements each. Median of process medians including allocation and checksums. Excludes snapshot collection and service lookup. See `evidence/compute/world-*.txt` for readings.
+
+| Scenario | Reference ns/op | Kernel ns/op |
+|---|---|---|
+| W001 · 192² chunks, 4 requests | 101,321.9 | 107,268.8 |
+| W001 · Same area, 512 requests | 349,903.1 | 85,396.9 |
+| W012 · 16,384 silent snapshot writes | 641,516.7 | 67,400.0 |
+| W029 · 96² grid, 128 targets | 1,612,837.5 | 186,987.5 |
+
+**Sparse W001 was slower** because the grid scan outweighed the saving. Use W012 only where intermediate writes are unobservable. Never coalesce redstone events with it. The remaining 197 operations have no individual timings. See [build and replay](wiki/en/build.md) and [previous measurements](wiki/en/performance.md).
+
+[Contents](#pg-toc) · [Read this page](wiki/en/compute.md)
 
 ---
 
@@ -185,6 +252,8 @@ All eight builds were inspected for references by name, including inheritance an
 <a id="pg-features"></a>
 
 ## Complete feature catalog
+
+7.1 adds [200 callable operations and selective activation](#pg-compute). The service starts disabled. Existing 7.0 functionality remains independent.
 
 **Check how a feature is activated.** A fresh plugin installation samples load and chunk traffic, displays status and exposes on-demand services. Pre-generation, travel and decor edits require commands. Core needs a JVM argument. The nine native settings require individual offline changes and a restart. There is no global profile to select.
 
@@ -422,20 +491,20 @@ Run `plan`, `regions`, `apply` and `undo` from the server root. Before using `--
 1. Record save time, disk traffic, open handles and CPU along one route. After shutdown use the actual world directory in the following commands. The second samples headers only.
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar plan
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
 ```
 
-2. If compression is expensive, Deflate records are common and your map tools are compatible, test `java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline`. If repeated opens dominate and handle limits permit, separately test `java -jar plugins/PulseGuard-7.0.0.jar apply cache --offline`.
+2. If compression is expensive, Deflate records are common and your map tools are compatible, test `java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline`. If repeated opens dominate and handle limits permit, separately test `java -jar plugins/PulseGuard-7.1.0.jar apply cache --offline`.
 3. **Check** the same number of chunk edits and a clean save. After restart verify blocks, containers, entities and backup readability. LZ4 gradually affects newly written records. Compare save latency against disk growth, or file open and close counts against resident memory. Unreferenced sectors in the sample cannot be counted as reclaimable capacity.
-4. **Revert** if space runs out quickly, handles approach the limit, loading fails or latency increases. Stop the server and run `java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline`. Replace `lz4` with `cache` for the file cache trial. Undoing LZ4 affects future writes only. Use the original backup if you need the previous format throughout.
+4. **Revert** if space runs out quickly, handles approach the limit, loading fails or latency increases. Stop the server and run `java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline`. Replace `lz4` with `cache` for the file cache trial. Undoing LZ4 affects future writes only. Use the original backup if you need the previous format throughout.
 
 ### 05　Networking threads run hot and old terrain appears slowly
 
 1. Use `/pulse network` and `/pulse worlds` to identify existing distance management. Fix client view distances, route and proxy chain. Record time until all terrain appears, networking CPU, outgoing traffic and latency. Rule out new terrain generation first.
-2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan` from the server root. Evaluate `send` first for clients with low view distances receiving excess chunks. If many 256–511 byte packets consume compression CPU and bandwidth is available, separately test `java -jar plugins/PulseGuard-7.0.0.jar apply threshold --offline`. If compression of larger packets dominates, run a different trial replacing `threshold` with `compression`.
+2. Run `java -jar plugins/PulseGuard-7.1.0.jar plan` from the server root. Evaluate `send` first for clients with low view distances receiving excess chunks. If many 256–511 byte packets consume compression CPU and bandwidth is available, separately test `java -jar plugins/PulseGuard-7.1.0.jar apply threshold --offline`. If compression of larger packets dominates, run a different trial replacing `threshold` with `compression`.
 3. **Check** both sides of any proxy independently. Test reconnects, world changes, quick turns and missing chunks after arrival. Verify simulation distance and farm output from the same position. Lower networking CPU still counts as a regression if outgoing traffic queues or terrain arrives later.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo threshold --offline`, substituting the option actually applied. Keep existing settings if bandwidth is already saturated.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.1.0.jar undo threshold --offline`, substituting the option actually applied. Keep existing settings if bandwidth is already saturated.
 
 ### 06　A busy redstone array must keep precise timing
 
@@ -475,16 +544,16 @@ java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
 ### 11　Repeated image map refreshes consume CPU
 
 1. Confirm the image plugin calls the server's map color matching API. Keep originals with gradients and transparent regions. Fix resolution, viewer count and refresh count. Measure the first render, later refreshes and heap separately.
-2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan`. Only if `palette` is offered, stop the server and run `java -jar plugins/PulseGuard-7.0.0.jar apply palette --offline`. If already enabled, check whether the image plugin converts colors itself.
+2. Run `java -jar plugins/PulseGuard-7.1.0.jar plan`. Only if `palette` is offered, stop the server and run `java -jar plugins/PulseGuard-7.1.0.jar apply palette --offline`. If already enabled, check whether the image plugin converts colors itself.
 3. **Check** palette colors, transparent regions, text edges and refresh order. Time first cache construction separately from repeated rendering. The lookup table itself takes about 16 MiB, with extra loading and construction costs.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo palette --offline` if only memory grows, GC increases or images change unexpectedly. Generated cache files remain.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.1.0.jar undo palette --offline` if only memory grows, GC increases or images change unexpectedly. Generated cache files remain.
 
 ### 12　Login waves repeatedly write the player name cache
 
 1. Confirm that frequent writes actually target `usercache.json`. Separately record time waiting on authentication, player saves and permission databases. Use the same authorized accounts to measure initial login, repeat login and clean shutdown.
-2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan`. If repeating profile lookups after an abnormal exit is acceptable, shut down and run `java -jar plugins/PulseGuard-7.0.0.jar apply usercache --offline`. Start normally, run the test, shut down cleanly and restart to check.
+2. Run `java -jar plugins/PulseGuard-7.1.0.jar plan`. If repeating profile lookups after an abnormal exit is acceptable, shut down and run `java -jar plugins/PulseGuard-7.1.0.jar apply usercache --offline`. Start normally, run the test, shut down cleanly and restart to check.
 3. **Check** whether runtime writes decrease and shutdown remains acceptable. Verify names and UUIDs, inventories, whitelist and permissions. This changes when profile data is cached on disk. Authentication and access control should stay intact.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo usercache --offline` if shutdown slows, forced restarts are common or another component is the bottleneck. A crash can lose new cache records. Undo cannot recover lost entries. Never simulate a crash on production.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.1.0.jar undo usercache --offline` if shutdown slows, forced restarts are common or another component is the bottleneck. A crash can lose new cache records. Undo cannot recover lost entries. Never simulate a crash on production.
 
 ### Keep an auditable record
 
@@ -641,7 +710,7 @@ PulseGuard holds no permanent chunk cache or plugin loading tickets. `READY` des
 
 #### Declare a dependency
 
-Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-7.0.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
+Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-7.1.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
 
 ```yaml
 depend: [PulseGuard]
@@ -703,7 +772,7 @@ In the `ChunkBrokerTest` simulation, 64 requests for a single destination made 1
 
 ## Native settings, region sampling and static decorations
 
-PulseGuard 7.0.0 can preview, apply or reverse nine individual native settings on the server host. It can also read a sample of region file headers. In-game decoration commands affect armor stands in the administrator's current chunk. Applying settings, freezing stands and thawing them can leave persistent changes. Switching to observation or removing the JAR does not reverse them. Back up the configuration and world first.
+PulseGuard 7.1.0 can preview, apply or reverse nine individual native settings on the server host. It can also read a sample of region file headers. In-game decoration commands affect armor stands in the administrator's current chunk. Applying settings, freezing stands and thawing them can leave persistent changes. Switching to observation or removing the JAR does not reverse them. Back up the configuration and world first.
 
 ### Offline configuration tool
 
@@ -712,7 +781,7 @@ PulseGuard 7.0.0 can preview, apply or reverse nine individual native settings o
 Open a terminal in the **server root**, the directory containing `server.properties` and `config`. Use the server account and its Java environment. The examples assume the original JAR filename. In game, `/pulse engine` only shows help and reports chunk status API support.
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar plan
 ```
 
 `plan` is read-only. Check each file, key, current value and proposed value. Leave matching or customized values alone. Measure the current workload before choosing one change to evaluate.
@@ -720,7 +789,7 @@ java -jar plugins/PulseGuard-7.0.0.jar plan
 The following example suits a server where chunk compression is expensive, spare disk space is available and map tools support LZ4. **Stop the server normally and check that the control panel will not restart it.** The `--offline` flag indicates your confirmation that the server is stopped. The utility neither stops the server nor checks for a running instance.
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline
 ```
 
 Run `plan` again, review the file diff, then restart and repeat the same workload. Compare CPU usage, disk space and save latency. Substitute another option for `lz4` as needed. Changing one setting at a time makes the results easier to interpret.
@@ -758,7 +827,7 @@ Undo records for these two settings are tied to the original file and section. I
 Stop the server again and run the matching option in the same server root to restore its previous value.
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline
 ```
 
 - Applying a setting creates `.pulseguard-<option>.undo` in the server root with the setting identifier, old and new values and original file digest. Rollback checks the record format and current field value, preserving later edits to other fields. The record cannot restore the entire file or distinguish a field that was changed and later set back to the same value. Keep records on their original server.
@@ -773,8 +842,8 @@ java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 Run from the server root after a clean shutdown. Select an existing directory for the world and version you use. The two paths below illustrate different layouts. Quote paths containing spaces.
 
 ```sh
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-7.0.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
 ```
 
 - **Scope**. Use a relative directory inside the server root at most 12 components deep. It must end in `region` for terrain, `entities` for entities or `poi` for points of interest. Absolute paths, `.`, `..` and links are rejected. The tool examines at most 4,096 directory entries and 64 candidates named like `r.-1.2.mca` in filesystem order. The maximum file size is 512 MiB. Skipped candidates count toward the limit. The scan stays in that directory.
@@ -1001,6 +1070,8 @@ Separate administrator actions have their own controls. Use `/pulse pregen pause
 <a id="pg-faq"></a>
 
 ## Troubleshooting and removal
+
+7.1 adds [200 callable operations and selective activation](#pg-compute). The service starts disabled. Existing 7.0 functionality remains independent.
 
 Record the Paper build, Java version, plugin version and last change. Preserve the first full stack trace. Repeated hot reloads can hide the original error.
 

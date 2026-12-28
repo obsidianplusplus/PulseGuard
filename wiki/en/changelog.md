@@ -1,6 +1,13 @@
 # Release notes and upgrades
 [简体中文](../zh-CN/changelog.md) · [English](../en/changelog.md)
 
+## 7.1.0
+
+- [200 compute operations](compute.md) are available through the main plugin service. All are disabled by default. The example uses four. Others require integrations. Existing configuration and Core 7.0.0 startup options remain valid.
+- Adds a separate verifier and read-only example. Only the main plugin is required under plugins. Restart after refreshing or removing optional compute arguments.
+
+### Upgrading to 7.0
+
 7.0.0 keeps the 4.x through 6.x single settings file and commands. Upgrades retain existing interventions. Keep old JARs, launch arguments and configuration backups. Test with a world copy first.
 
 ## 7.0.0

@@ -1,8 +1,8 @@
-# PulseGuard 7.0.0 · 命令与配置手册
+# PulseGuard 7.1.0 · 命令与配置手册
 
 [简体中文](REFERENCE.md) · [English](REFERENCE.en.md)　/　[Wiki HTML](Wiki.html#zh-CN/commands) · [Wiki Markdown](wiki/zh-CN/commands.md)
 
-[Paper 服务器性能优化](README.md) · [服主操作手册](OPERATIONS.md) · [底层原理与验证](TECHNICAL.md) · [更新记录](CHANGELOG.md)
+[Paper 服务器性能优化](README.md) · [服主操作手册](OPERATIONS.md) · [底层原理与验证](TECHNICAL.md) · [200 项计算接口手册](COMPUTE.md) · [更新记录](CHANGELOG.md)
 
 <a id="pg-toc"></a>
 
@@ -15,6 +15,8 @@
 <a id="pg-commands"></a>
 
 ## 管理员命令、权限与面板
+
+7.1 增加了[200 个可调用算法和分项启用说明](wiki/zh-CN/compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
 
 在游戏聊天中输入 `/pulse` 或完整别名 `/pulseguard`。服务器控制台通常省略开头的 `/`。不带子命令时显示 `status`。下表的 `<参数>` 为必填项，`[参数]` 为可选项，实际输入去掉括号。世界名、坐标和半径都要单独占一个参数。子命令不区分大小写，世界名建议用 Tab 补全。控制台可使用下文未注明“仅玩家”的命令。
 
@@ -189,10 +191,10 @@ Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar
 以下命令在系统终端运行。用实际文件名替换 JAR 路径。`plan` 只读。操作前停服并备份，`--offline` 表示操作者已确认停服。每次 `apply` 或 `undo` 只接收一个小写选项。示例后两行分别是应用和回退，按需要执行。
 
 ```text
-java -jar plugins/PulseGuard-7.0.0.jar plan
-java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
-java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar plan
+java -jar plugins/PulseGuard-7.1.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.1.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.1.0.jar undo lz4 --offline
 ```
 
 `regions <目录> --offline` 只读抽查区域元数据。使用服务器根目录内、最多 12 层且以 `region`、`entities` 或 `poi` 结尾的相对路径，不接受链接或路径跳转。最多浏览 4096 个目录项、64 个候选区域文件，单个超过 512 MiB 跳过。结果包括压缩类型、外部引用和未引用扇区。未引用扇区可供后续写入复用，不宜直接当作可释放空间。
@@ -446,6 +448,8 @@ java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 <a id="pg-config"></a>
 
 ## 一份配置与升级迁移
+
+7.1 增加了[200 个可调用算法和分项启用说明](wiki/zh-CN/compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
 
 7.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
 

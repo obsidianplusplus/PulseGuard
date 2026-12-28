@@ -1,7 +1,9 @@
 # 兼容性与验证
 [简体中文](../zh-CN/compatibility.md) · [English](../en/compatibility.md)
 
-PulseGuard 7.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Paper 运行要求](https://docs.papermc.io/paper/getting-started/)，1.21.11 推荐 Java 21，表中的 26.x 使用 Java 25。主插件没有必需的前置插件。可选 [Core](core.md) 内含独立命名空间的 ASM 9.9.1。
+7.1 增加了[200 个可调用算法和分项启用说明](compute.md)。服务默认关闭。只使用原版 7.0 功能无需开启此服务。
+
+PulseGuard 7.1.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Paper 运行要求](https://docs.papermc.io/paper/getting-started/)，1.21.11 推荐 Java 21，表中的 26.x 使用 Java 25。主插件没有必需的前置插件。可选 [Core](core.md) 内含独立命名空间的 ASM 9.9.1。
 
 ## 实际核对的构建
 
@@ -38,7 +40,7 @@ PulseGuard 7.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Pap
 
 ## 如何理解验证结果
 
-- 主插件用八套 Paper API 独立编译，每套生成的 106 个类均与发布 JAR 逐一匹配。33 组共 239 项 JUnit 测试通过。覆盖配置迁移、监听器重载、事件取消、权限、区块调度与字节码改写等场景。
+- 主插件用八套 Paper API 独立编译，每套生成的 139 个类均与发布 JAR 逐一匹配。34 组共 244 项 JUnit 测试通过。覆盖配置迁移、监听器重载、事件取消、权限、区块调度与字节码改写等场景。
 - 用 JDK 25 加载实际 Core 与每个构建的 Paper 类，再解析目标类的声明方法。A 另用 Java 21 复核。每行成功链接的类数与目标类数一致，转换错误和缺失依赖均为 0。
 - A–C 额外加载的 `Vec2` 没有后续版本的 `hashCode` 方法，E–H 额外加载的 `Feature` 缺少早期版本的目标循环。这些类都在对应目标清单之外，按指纹保留原类。D 没有额外跳过。
 - A 和 H 各自对照了原始与启用 Core 的 JVM 输出。每版 `GeometryProbe` 检查 100,000 组几何输入。`CodecProbe` 检查 600,022 次整数编码、513 个固定位集、320 组压缩数组及 8 组各 4,096 项调色板映射。两项实验在各自版本内的输出摘要分别一致。复测步骤见[碰撞](collision.md)与[编解码](networkio.md)。

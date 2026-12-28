@@ -1,13 +1,15 @@
 # 从这里开始
 [简体中文](../zh-CN/home.md) · [English](../en/home.md)
 
-PulseGuard 6.0.0 是面向标准 Paper 的性能插件。普通插件可以按范围补图、跳过已有区块、合并相同目的地的读取。可选 Core 直接改进实体决策、寻路、碰撞、漏斗、红石、区段转换与发包编码。新装保留原版行为频率，不需要挑选运行方案。
+PulseGuard 7.0.0 是面向标准 Paper 的性能插件。普通插件可以按范围补图、跳过已有区块、合并相同目的地的读取。可选 Core 直接改进实体决策、寻路、碰撞、漏斗、红石、区段转换与发包编码。新装保留原版行为频率，不需要挑选运行方案。
+
+从[本版新增的 51 项机制](directions.md)开始，查看[实体与寻路](mob7.md)、[世界与天光](world7.md)、[视野与网络](network7.md)或[基础与调度](foundation7.md)。只安装普通插件时可以使用 P01–P03、P05、P06，另有 46 项需要单独安装 [Core](core.md)。
 
 先读[完整功能清单](features.md)，按实际问题查[十二个实操案例](fieldguide.md)。精确入口见[命令与权限](commands.md)、[全部 98 个配置项](settings.md)和[底层修改位置](sites.md)。升级前看[更新记录](changelog.md)。
 
 ## 首次使用
 
-1. 备份世界和配置，正常停服，移出旧版 PulseGuard JAR。只把 `PulseGuard-6.0.0.jar` 放入 `plugins/`。不要把带 Core 字样的文件放进这里。
+1. 备份世界和配置，正常停服，移出旧版 PulseGuard JAR。只把 `PulseGuard-7.0.0.jar` 放入 `plugins/`。不要把带 Core 字样的文件放进这里。
 2. 使用原来的启动方式开服，执行 `/pulse status` 或游戏内 `/pulse panel`。默认保留视距、模拟、刷怪、红石、漏斗和物品行为。
 3. 升级后检查 `plugins/PulseGuard/settings.yml`。旧版开关会按原有效值迁移，新安装才使用全新的默认值。参阅[配置与迁移](config.md)。
 4. 希望减少服务端内部的临时对象时，先在测试服阅读[底层组件](core.md)，按说明添加启动参数。基础插件不会自动注入 Core。

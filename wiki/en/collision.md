@@ -5,7 +5,7 @@ Collision handling first finds nearby candidates, then determines where a line, 
 
 ## Enabling, checking and rolling back
 
-Follow [Core installation](core.md) and place `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar`. Farm and machine interventions can stay disabled. Check `/pulse core` and the [site list](sites.md). Full coverage requires both `AABB` and `VoxelShape` to load and match their input and output fingerprints. These counters indicate class transformations, without measuring call frequency.
+Follow [Core installation](core.md) and place `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar`. Farm and machine interventions can stay disabled. Check `/pulse core` and the [site list](sites.md). Full coverage requires both `AABB` and `VoxelShape` to load and match their input and output fingerprints. These counters indicate class transformations, without measuring call frequency.
 
 To roll back, stop the server, remove the startup argument and restart. Neither `/pulse mode observe` nor `/pulse reload` can undo startup transformations. Verify other agents modifying hit detection or spatial calculations separately.
 
@@ -54,11 +54,11 @@ Compare only within one build. Versions can produce different bytes due to under
 probe_dir=$(mktemp -d)
 javac -proc:none -cp "$PAPER_CP" -d "$probe_dir" verify/GeometryProbe.java
 java -Xverify:all -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/base.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
 cmp "$probe_dir/base.bin" "$probe_dir/core.bin"
 ~~~
 
-Check that Core fingerprints match the selected build. Untransformed runs can also produce identical bytes. For missing classes, check whether the launcher was used alone or runtime dependencies were omitted. The source archive contains original result summaries in `evidence/core/geometry-summary.txt`.
+Check that Core fingerprints match the selected build. Untransformed runs can also produce identical bytes. For missing classes, check whether the launcher was used alone or runtime dependencies were omitted. The source archive contains original result summaries in `evidence/core/6.0.0/geometry-summary.txt`.
 
 ## Checks on a live server
 

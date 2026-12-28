@@ -3,7 +3,21 @@
 
 **Check how a feature is activated.** A fresh plugin installation samples load and chunk traffic, displays status and exposes on-demand services. Pre-generation, travel and decor edits require commands. Core needs a JVM argument. The nine native settings require individual offline changes and a restart. There is no global profile to select.
 
-## Work avoided in seven areas
+## Five changes in the 7.0 plugin
+
+See [all 51 additions](directions.md). These five use existing workflows without additional scheduled jobs or new configuration switches.
+
+| ID | Trigger | Saving and limits |
+|---|---|---|
+| P01 | [Drop estimation or merging](gameplay.md) | Track only open recipients. For eight or more stacks, group by material hash then verify material and similarity. Bit counts locate survivors after deletion. Retain encounter order, whole donors and rollback. Merging starts disabled |
+| P02 | [Region-based pregeneration](chunks.md) | Share full 32×32 Hilbert tiles and keep short local coordinates only at the boundary. Cumulative lengths support random checkpoint access. Skip complete tiles outside the circle or in its hole. Small tasks may contain only boundary tiles |
+| P03 | [Shared reads](travel.md) | Reclaim completed and cancelled waiter slots. If all clients abandon the request, skip world and border resolution at completion. Paper still owns the read and later callers may join |
+| P05 | [Static decorations](tools.md) | Reuse the bubble-column check for matching positions within one command. Evaluate the remaining state per stand. No cross-command block cache |
+| P06 | [Player view distances](gameplay.md) | Rotate existing online nodes without creating entries, removing UUIDs or reinserting them. Preserve order, batch sizes and cooldowns |
+
+P04 is an additional [offline region survey](tools.md) change. Validate location records, sort disordered offsets by physical sector and read each five-byte header in order. Adjacent intervals detect overlaps. In the 1,024-record interleaved fixture, backward seeks dropped from 511 to zero and total distance between start offsets fell from 523,776 to 1,023 sectors. The byte count was unchanged. Disk latency was not measured.
+
+## Seven areas retained from 6.0
 
 Groups identify Core behavior for troubleshooting. Pregeneration is a plugin command. Shared techniques appear once even when they touch several methods or versions.
 

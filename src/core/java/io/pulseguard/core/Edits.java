@@ -29,7 +29,7 @@ final class Edits {
     static boolean scope(String name){
         if(name==null)return false;
         if(name.endsWith(".class"))name=name.substring(0,name.length()-6);
-        return (PacketStoragePass.scope(name)||BrainPaths.scope(name)||CollisionPass.scope(name)||HopperWire.scope(name)||
+        return (MobPass.scope(name)||NetworkPass.scope(name)||WorldPass.scope(name)||FoundationPass.scope(name)||PacketStoragePass.scope(name)||BrainPaths.scope(name)||CollisionPass.scope(name)||HopperWire.scope(name)||
                 HotPaths.HASHES.contains(name)||name.equals("net/minecraft/server/players/SleepStatus")||
                 name.equals("net/minecraft/world/item/enchantment/Enchantment")||name.startsWith("net/minecraft/world/level/")||
                 name.startsWith("net/minecraft/world/entity/")||name.startsWith("net/minecraft/server/level/"));
@@ -71,6 +71,10 @@ final class Edits {
         BrainPaths.rewrite(node,sites);
         CollisionPass.rewrite(node,sites);
         HopperWire.rewrite(node,sites);
+        FoundationPass.rewrite(node,sites);
+        MobPass.rewrite(node,sites);
+        WorldPass.rewrite(node,sites);
+        NetworkPass.rewrite(node,sites);
         if(sites.isEmpty())return null;
         ClassWriter writer=new ClassWriter(input,0);
         node.accept(writer);

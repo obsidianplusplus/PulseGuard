@@ -51,6 +51,7 @@ final class RegionSurvey {
                 throw new IOException("目录必须存在且不得是链接");
         }
         Result result=new Result();
+        ReadPlan plan=new ReadPlan();
         try(DirectoryStream<Path> listing=Files.newDirectoryStream(dir)){
             for(Path p:listing){
                 if(result.entries>=MAX_ENTRIES||result.candidates>=MAX_FILES){result.capped=true;break;}
@@ -63,31 +64,59 @@ final class RegionSurvey {
                         result.unsafe++;result.skipped++;continue;
                     }
                     if(info.size()>MAX_BYTES){result.skipped++;continue;}
-                    if(!read(p,info,result)){result.malformed++;result.skipped++;}
+                    if(!read(p,info,result,plan)){result.malformed++;result.skipped++;}
                 }catch(IOException ex){result.unreadable++;result.skipped++;}
             }
         }
         return result;
     }
-    private static boolean read(Path file,BasicFileAttributes info,Result result)throws IOException{
-        long size=info.size();
-        if(size<SECTOR*2||size%SECTOR!=0)return false;
-        int sectors=(int)(size/SECTOR),count=0,external=0;
-        long payload=0;
-        BitSet used=new BitSet(sectors);
-        used.set(0,2);
-        int[] codecs=new int[6];
-        try(var channel=FileChannel.open(file,StandardOpenOption.READ,NOFOLLOW_LINKS)){
-            var table=ByteBuffer.allocate(SECTOR);
-            var header=ByteBuffer.allocate(5);
-            if(channel.size()!=size||!readAll(channel,table,0))return false;
-            for(int i=0;i<1024;i++){
+    /** One scan-local schedule, reused across files. Never retain a path, channel or chunk body. */
+    static final class ReadPlan {
+        final int[] locations=new int[SECTOR/Integer.BYTES];
+        final ByteBuffer table=ByteBuffer.allocate(SECTOR),header=ByteBuffer.allocate(5);
+        final int[] codecs=new int[6];
+        int count,freeSectors;
+
+        boolean prepare(int sectors){
+            count=0;
+            freeSectors=sectors-2;
+            Arrays.fill(codecs,0);
+            boolean inOrder=true;
+            int previous=0;
+            for(int i=0;i<locations.length;i++){
                 int value=table.getInt();
                 if(value==0)continue;
                 int start=value>>>8,span=value&255;
-                int overlap=used.nextSetBit(start);
-                if(start<2||span==0||start+span>sectors||(overlap>=0&&overlap<start+span))return false;
-                used.set(start,start+span);
+                if(start<2||span==0||start+span>sectors)return false;
+                if(start<previous)inOrder=false;
+                previous=start;
+                locations[count++]=value;
+            }
+            // The 512 MiB limit bounds valid sector offsets to 17 bits. Sorting the packed
+            // positive ints therefore orders them by sector first, then by allocation length.
+            if(!inOrder)Arrays.sort(locations,0,count);
+            int end=2;
+            for(int i=0;i<count;i++){
+                int value=locations[i],start=value>>>8,span=value&255;
+                if(start<end)return false;
+                end=start+span;
+                freeSectors-=span;
+            }
+            return true;
+        }
+    }
+    private static boolean read(Path file,BasicFileAttributes info,Result result,ReadPlan plan)throws IOException{
+        long size=info.size();
+        if(size<SECTOR*2||size%SECTOR!=0)return false;
+        int sectors=(int)(size/SECTOR),external=0;
+        long payload=0;
+        int[] codecs=plan.codecs;
+        try(var channel=FileChannel.open(file,StandardOpenOption.READ,NOFOLLOW_LINKS)){
+            var header=plan.header;
+            if(channel.size()!=size||!readAll(channel,plan.table,0)||!plan.prepare(sectors))return false;
+            for(int i=0;i<plan.count;i++){
+                int value=plan.locations[i];
+                int start=value>>>8,span=value&255;
                 if(!readAll(channel,header,(long)start*SECTOR))return false;
                 int len=header.getInt(),id=header.get()&255;
                 if(len<1||len>span*SECTOR-4)return false;
@@ -99,15 +128,14 @@ final class RegionSurvey {
                     codecs[id>=1&&id<=4?id:5]++;
                     payload+=len-1;
                 }
-                count++;
             }
             var after=Files.readAttributes(file,BasicFileAttributes.class,NOFOLLOW_LINKS);
             if(channel.size()!=size||!after.isRegularFile()||after.size()!=size||
                 !info.lastModifiedTime().equals(after.lastModifiedTime())||!Objects.equals(info.fileKey(),after.fileKey()))
                 return false;
         }
-        result.files++;result.bytes+=size;result.freeSectors+=sectors-used.cardinality();
-        result.records+=count;result.payload+=payload;result.external+=external;
+        result.files++;result.bytes+=size;result.freeSectors+=plan.freeSectors;
+        result.records+=plan.count;result.payload+=payload;result.external+=external;
         for(int i=1;i<codecs.length;i++)result.codecs[i]+=codecs[i];
         return true;
     }

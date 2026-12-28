@@ -30,8 +30,8 @@ for module,digest in libs.items():
 for base in [ROOT/'build/classes/java/core',ROOT/'src/core/resources']:
     for p in sorted(base.rglob('*')):
         if p.is_file():add(p.relative_to(base).as_posix(),p.read_bytes())
-assert 'io/pulseguard/core/Startup.class' in entries and 'META-INF/pulseguard-v6.sha256' in entries
-out=ROOT/'build/libs/PulseGuard-Core-6.0.0.jar'
+assert 'io/pulseguard/core/Startup.class' in entries and 'META-INF/pulseguard-v7.sha256' in entries
+out=ROOT/'build/libs/PulseGuard-Core-7.0.0.jar'
 out.parent.mkdir(parents=True,exist_ok=True)
 with ZipFile(out,'w') as z:
     for path,data in entries.items():z.writestr(ZipInfo(path),data,compress_type=ZIP_DEFLATED,compresslevel=9)

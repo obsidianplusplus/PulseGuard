@@ -15,9 +15,9 @@
 
 ## 如何单独排查某组 Core 改动
 
-在 `-jar` 前保留 `-javaagent:PulseGuard-Core-6.0.0.jar` 并加入 `-Dpulseguard.core.disable=path,collision`，重启后用 `/pulse core` 核对寻路和碰撞已排除。可用组名为 `ai`、`path`、`collision`、`hopper`、`wire`、`chunk`、`packet`。复测时固定地图、插件和操作步骤，逐组缩小范围。
+在 `-jar` 前保留 `-javaagent:PulseGuard-Core-7.0.0.jar` 并加入 `-Dpulseguard.core.disable=path,collision,mob`，重启后用 `/pulse core` 核对 path、collision 和 mob 三组已排除。可用组名为 `ai`、`path`、`collision`、`hopper`、`wire`、`chunk`、`packet`、`mob`、`world`、`network`、`foundation`。复测时固定地图、插件和操作步骤，逐组缩小范围。
 
-- 启动排除按整个类执行，可能连带减少同一类中的其他优化点。排除计数只在匹配的类实际加载后增加。即便排除七组，其他类仍可应用通用优化。
+- 启动排除按整个类执行，可能连带减少同一类中的其他优化点。排除计数只在匹配的类实际加载后增加。即便排除全部 11 组，其他类仍可应用通用优化。
 - 日志出现 `Unknown disabled group` 时，组名有误会使本次 Core 停用。修正拼写或移除 `-Dpulseguard.core.disable=…` 后重启。`/pulse reload` 与 `observe` 不会重新载入 JVM 启动组件。见[启动开关](config.md)。
 
 ## 原来的方案和指令去了哪里

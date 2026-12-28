@@ -1,11 +1,42 @@
 # Performance experiments
 [简体中文](../zh-CN/performance.md) · [English](../en/performance.md)
 
+**Scope**　F07 / F09 are conditional paths excluded from the 51. See the [catalog](directions.md) for caller and input limitations.
+
 The results distinguish isolated calls using real Paper classes from simulated scheduling and live deployment. No multiplayer load test ran. Results apply to the stated local JVM and inputs.
 
-## Isolated timings with real Paper methods
+## Measurements for 7.0
 
-Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB heap. Three fresh JVMs per condition in baseline, Core, Core, baseline, baseline, Core order. Each process warms up eight batches and takes the median of eleven measured batches. The table reports the median of those three process medians. Checksums matched throughout. Raw samples are in `evidence/core/*.cost`.
+Real implementation classes from Paper 26.4.1 #90 beta, JDK 25.0.5.1, 384 MiB fixed heap. Six fresh JVMs in baseline, Core, Core, baseline, baseline, Core order. Each process warmed up for eight batches, then measured eleven. Each cell reports the median of the three process medians. Per-row checksums matched across all six runs. Raw samples are in `evidence/core/*.cost` and inputs in `verify/MethodCosts.java`.
+
+| Workload | Operations per batch | Baseline ns/op | Core ns/op |
+|---|---|---|---|
+| F01 Traverse one cuboid | 3,000 | 1,293.67 | 755.10 |
+| F07 Count lines | 80,000 | 236.82 | 45.60 |
+| F09 Fill and clear 1,024 dynamic entries | 700 | 127,091.00 | 1,547.29 |
+| 8 weights, control | 120,000 | 6.93 | 3.79 |
+| 16 weights, control | 120,000 | 9.45 | 5.91 |
+| F14 Pick from 256 weights | 120,000 | 38.71 | 33.68 |
+
+- F01 visits (−2, 2, 3) through (X, 8, 10), varying X from 5 to 15. F07 mixes CRLF, LF and a Unicode line separator.
+- F09 inserts the same object reference repeatedly, then clears the list. This emphasizes repeated front removal. Fixed-size chests take a different path.
+- F14 draws reproducible tickets from prebuilt equal-weight tables. Construction is excluded. Binary search starts at 128 entries. The 8- and 16-entry controls still use linear search. Timing differences there cannot be attributed to binary search. Small inputs, JIT and scheduling may affect measurements.
+- [Neighbor ordering](mob7.md) reduced distance calls from 7,162 to 500 on a fixed synthetic input of 500 candidates. [Pregeneration](features.md) at center (0, 0) with square radius 128 covers 66,049 targets and stores just 513 individual edge positions plus a directory and shared table. Order, checkpoints and target count are unchanged.
+- No server ran for these measurements. Player latency, TPS and MSPT are unmeasured. See [build and verification](build.md) for the scope of endpoint comparisons and synthetic tests.
+
+### Replaying the 7.0 timing run
+
+Run in a built source tree. Set `PAPER_CP` to the implementation classes, API and dependencies of the same build. This example uses Bash. Use semicolons for classpath separators on Windows. Compare checksums before timings, using multiple fresh processes.
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/probe verify/MethodCosts.java
+java -Xms384m -Xmx384m -cp "build/probe:$PAPER_CP" MethodCosts
+java -Xms384m -Xmx384m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" MethodCosts
+~~~
+
+## 6.0 archive · Isolated timings with real Paper methods
+
+Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB heap. Three fresh JVMs per condition in baseline, Core, Core, baseline, baseline, Core order. Each process warms up eight batches and takes the median of eleven measured batches. The table reports the median of those three process medians. Checksums matched throughout. Raw samples are in `evidence/core/6.0.0/*.cost`.
 
 | Input | Paper ns/op | Core ns/op |
 |---|---|---|
@@ -33,7 +64,7 @@ Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB h
 | [Selection](chunks.md) | Radius 8 contains 289 square targets, 197 inside the circle and 148 excluding radius 4 | Disk latency and dependent chunks |
 | [Packets and sections](networkio.md) | Before and after SHA-256 matched within each endpoint build | Real logins, protocol plugins, Anti-Xray and throughput |
 
-## Allocations in real classes
+## 6.0 archive · Allocations in real classes
 
 Paper 26.4.1 #90 beta runtime classes, JDK 25.0.5.1, separate process per condition, 256 MiB initial and maximum heap, default JIT. The test builds 4,096 inputs from seed 12052026 and warms up with 12 rounds of 250,000 calls. Each of seven measured rounds invokes hashCode 1,000,000 times. The table reports median current-thread allocation. An accumulated hash is published to a volatile field and compared.
 
@@ -51,10 +82,10 @@ The source file `verify/Workload.java` needs the corresponding runtime classes a
 ~~~sh
 javac -proc:none -cp "$PAPER_CP" -d build/probe verify/Workload.java
 java -Xms256m -Xmx256m -cp "build/probe:$PAPER_CP" Workload color
-java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
+java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
 ~~~
 
-Repeat both java commands with `vec` in place of `color`. Check equal hashes and transformations of 0 before and at least 1 after. The test stops if ThreadMXBean allocation counters are unsupported. See `evidence/core/*.perf` for all seven readings.
+Repeat both java commands with `vec` in place of `color`. Check equal hashes and transformations of 0 before and at least 1 after. The test stops if ThreadMXBean allocation counters are unsupported. See `evidence/core/6.0.0/*.perf` for all seven readings.
 
 ## Semantics and scheduling
 

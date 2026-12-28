@@ -3,6 +3,8 @@
 
 Back up the world and try a small area before opening a new region to players. Pregeneration starts only on an administrator's request. Normal exploration never starts a job. To visit an existing destination, see [Chunk preparation and travel](travel.md).
 
+Regional jobs share the traversal order of complete tiles. For a square at (0,0) with radius 128, 64 full tiles cover all but 513 of 66,049 targets. Only those 513 need individual short coordinates. A small directory and shared order table are also required. P02 reduces index construction and retained storage with the same order, checkpoints and coverage.
+
 ## Check coordinates first
 
 These commands require `pulseguard.admin`. This example checks API support, starts a radius-8 job centered on chunk (0, 0) in a loaded world called `world`, and displays its progress.

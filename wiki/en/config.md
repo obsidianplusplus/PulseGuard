@@ -1,7 +1,9 @@
 # Configuration and migration
 [简体中文](../zh-CN/config.md) · [English](../en/config.md)
 
-Version 6 stores plugin settings in `plugins/PulseGuard/settings.yml`. Enable features individually, save and use `/pulse reload`. There is no profile selection step. Field names and command arguments are the same in both languages.
+Version 7 stores plugin settings in `plugins/PulseGuard/settings.yml`. Enable features individually, save and use `/pulse reload`. There is no profile selection step. Field names and command arguments are the same in both languages.
+
+Four groups are new in 7.0. Check the [catalog](directions.md) when isolating a subsystem. Earlier item sensing belongs to `ai`, full neighbor ranking to `mob`. Use `-Dpulseguard.core.disable=ai,mob` to isolate both. Earlier integer encoding uses `packet`, new tracking differences use `network`. The groups are independent.
 
 ## Upgrading
 
@@ -45,12 +47,12 @@ All five job types check these conditions even with `chunks.adaptive` off. Manua
 
 Warmup, bursts and sustained chunk pressure can also pause dispatch. Check `/pulse chunks` for the reason and the [settings reference](settings.md) for ranges and validation.
 
-## Seven Core startup switches
+## Eleven Core startup exclusions
 
-The plugin works independently. [Core 6.0.0](core.md) attempts all matching changes by default. To isolate a conflict, add `-Dpulseguard.core.disable=group` before `-jar` in your existing launch command. Use commas for multiple groups. This example excludes pathfinding and collision changes.
+The plugin works independently. [Core 7.0.0](core.md) attempts all matching changes by default. To isolate a conflict, add `-Dpulseguard.core.disable=group` before `-jar` in your existing launch command. Use commas for multiple groups. This example also excludes mob because that group changes both pathfinding and collision checks.
 
 ~~~sh
-java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=path,collision,mob -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | Group | Core feature |
@@ -62,10 +64,14 @@ java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.j
 | `wire` | Redstone |
 | `chunk` | Chunks |
 | `packet` | Outgoing packets |
+| `mob` | [Neighbors, attributes, collisions, paths and hoppers](mob7.md) |
+| `world` | [Terrain, sky light, sections, fluids and structures](world7.md) |
+| `network` | [Tracking, packets, NBT and identifiers](network7.md), independent of `network.enabled` |
+| `foundation` | [Spatial, text, inventory, ticks, maps and weights](foundation7.md) |
 
 - Matching an excluded group preserves the **entire original class**, including any other sites in it. Generic optimizations in other classes can still run. Disabling `chunk` leaves manual pregeneration available. Disabling `packet` leaves `network.enabled` unchanged.
 - An unknown group leaves Core inactive for the launch. Check the log and `/pulse core` for disabled groups, retained classes, fingerprint mismatches and errors.
-- Restart fully after changing exclusions. Remove `-Dpulseguard.core.disable=…` to restore defaults. To turn Core off completely, also remove `-javaagent:PulseGuard-Core-6.0.0.jar`. Plugin reloads and mode changes leave startup switches untouched.
+- Restart fully after changing exclusions. Remove `-Dpulseguard.core.disable=…` to restore defaults. To turn Core off completely, also remove `-javaagent:PulseGuard-Core-7.0.0.jar`. Plugin reloads and mode changes leave startup switches untouched.
 
 ## Checking redstone activity alone
 

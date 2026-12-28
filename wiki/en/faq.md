@@ -15,9 +15,9 @@ A fresh install leaves simulation intact. It starts no generation task and freez
 
 ## How do I isolate a Core change?
 
-Keep `-javaagent:PulseGuard-Core-6.0.0.jar` and add `-Dpulseguard.core.disable=path,collision` before `-jar`. Restart and check `/pulse core` for the pathfinding and collision exclusions. Valid names are `ai`, `path`, `collision`, `hopper`, `wire`, `chunk` and `packet`. Narrow the comparison to one group at a time with the same world, plugins and actions.
+Keep `-javaagent:PulseGuard-Core-7.0.0.jar` and add `-Dpulseguard.core.disable=path,collision,mob` before `-jar`. Restart and check `/pulse core` for the path, collision and mob exclusions. Valid names are `ai`, `path`, `collision`, `hopper`, `wire`, `chunk`, `packet`, `mob`, `world`, `network` and `foundation`. Narrow the comparison to one group at a time with the same world, plugins and actions.
 
-- A disabled group retains each matching class in full. Other site counts in that class can also decrease. Exclusion counts increase only as matching classes load. Generic changes in other classes can still apply with all seven groups excluded.
+- A disabled group retains each matching class in full. Other site counts in that class can also decrease. Exclusion counts increase only as matching classes load. Generic changes in other classes can still apply with all eleven groups excluded.
 - If the log shows `Unknown disabled group`, the invalid name left Core inactive for this launch. Fix the spelling or remove `-Dpulseguard.core.disable=…` and restart. Neither `/pulse reload` nor `observe` reloads the JVM agent. See [startup switches](config.md).
 
 ## Where did profiles go?

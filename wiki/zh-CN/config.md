@@ -1,7 +1,9 @@
 # 一份配置与升级迁移
 [简体中文](../zh-CN/config.md) · [English](../en/config.md)
 
-6.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
+7.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
+
+7.0 新增四组。要排查所有涉及同一子系统的改动，先读[清单](directions.md)。例如旧的物品感知在 `ai`，新的完整邻居排名在 `mob`。同时排查可用 `-Dpulseguard.core.disable=ai,mob`。旧的整数编码在 `packet`，新视野差集在 `network`。禁用其中一组不会自动禁用另一组。
 
 ## 从旧版本升级
 
@@ -45,12 +47,12 @@
 
 负载预热、短时尖峰和持续区块压力也会暂停派发。用 `/pulse chunks` 确认原因，其他范围与校验规则见[设置速查](settings.md)。
 
-## Core 的七个启动开关
+## Core 的 11 个启动排除组
 
-普通插件可独立运行。安装 [Core 6.0.0](core.md) 后，默认尝试全部匹配的优化。若要排查冲突，在现有启动命令的 `-jar` 前加入 `-Dpulseguard.core.disable=组名`。下面的示例一次排除寻路和碰撞，多个组名用英文逗号连接。
+普通插件可独立运行。安装 [Core 7.0.0](core.md) 后，默认尝试全部匹配的优化。若要排查冲突，在现有启动命令的 `-jar` 前加入 `-Dpulseguard.core.disable=组名`。下面同时排除寻路、碰撞和交叉涉及这两类逻辑的 mob 组，多个组名用英文逗号连接。
 
 ~~~sh
-java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=path,collision,mob -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | 组名 | 对应的 Core 功能 |
@@ -62,10 +64,14 @@ java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.j
 | `wire` | 红石 |
 | `chunk` | 区块 |
 | `packet` | 网络发包 |
+| `mob` | [近邻感知、属性、碰撞、寻路与漏斗](mob7.md) |
+| `world` | [世界生成、天光、区段、流体与结构](world7.md) |
+| `network` | [视野追踪、发包、NBT 与标识符](network7.md)，与普通插件 `network.enabled` 独立 |
+| `foundation` | [空间、文本、容器、计划刻、地图与权重](foundation7.md) |
 
 - 命中排除组时保留**整个原始类**，同类中的其他改动也不输出。未命中的通用优化仍可运行。`chunk` 不会暂停手动预生成，`packet` 不会更改 `network.enabled`。
 - 出现未知组名时，本次启动的 Core 停用。核对日志和 `/pulse core` 显示的排除组、保留原类数、指纹不符及异常数。
-- 改变排除组需要完整重启。移除 `-Dpulseguard.core.disable=…` 可恢复默认行为。需要完全停用 Core 时，同时去掉 `-javaagent:PulseGuard-Core-6.0.0.jar`。插件重载和模式切换不会改变这些开关。
+- 改变排除组需要完整重启。移除 `-Dpulseguard.core.disable=…` 可恢复默认行为。需要完全停用 Core 时，同时去掉 `-javaagent:PulseGuard-Core-7.0.0.jar`。插件重载和模式切换不会改变这些开关。
 
 ## 仅检查红石活动
 

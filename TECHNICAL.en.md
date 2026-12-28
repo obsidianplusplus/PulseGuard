@@ -1,4 +1,4 @@
-# PulseGuard 6.0.0 · Technical handbook
+# PulseGuard 7.0.0 · Technical handbook
 
 [简体中文](TECHNICAL.md) · [English](TECHNICAL.en.md)　/　[Wiki HTML](Wiki.html#en/core) · [Wiki Markdown](wiki/en/core.md)
 
@@ -9,15 +9,19 @@
 ## Contents
 
 1. [Core internals](#pg-core)
-2. [Entity decisions and path reconstruction](#pg-brainpaths)
-3. [Collisions, rays and nearest points](#pg-collision)
-4. [Hoppers and redstone dust](#pg-hopperwire)
-5. [Chunk data and packet encoding](#pg-networkio)
-6. [Core transformations by method](#pg-sites)
-7. [Compatibility and verification](#pg-compatibility)
-8. [Performance experiments](#pg-performance)
-9. [Server optimization research and trade-offs](#pg-research)
-10. [Build and verification](#pg-build)
+2. [Entities, paths, voxels and transfers](#pg-mob7)
+3. [World generation, skylight and section data](#pg-world7)
+4. [Chunk tracking, networking and NBT](#pg-network7)
+5. [Spatial scans, scheduled ticks and common algorithms](#pg-foundation7)
+6. [Entity decisions and path reconstruction](#pg-brainpaths)
+7. [Collisions, rays and nearest points](#pg-collision)
+8. [Hoppers and redstone dust](#pg-hopperwire)
+9. [Chunk data and packet encoding](#pg-networkio)
+10. [Core transformations by method](#pg-sites)
+11. [Compatibility and verification](#pg-compatibility)
+12. [Performance experiments](#pg-performance)
+13. [Server optimization research and trade-offs](#pg-research)
+14. [Build and verification](#pg-build)
 
 <a id="pg-core"></a>
 
@@ -25,15 +29,17 @@
 
 Core is an optional startup component. It uses the [JVM class transformation API](https://docs.oracle.com/en/java/javase/21/docs/api/java.instrument/java/lang/instrument/ClassFileTransformer.html) to modify selected class bytes in memory at first load. Paper files, saves and game assets stay intact. Test on a staging copy with your normal plugin set.
 
+Four groups are new in 7.0. Check the [catalog](wiki/en/directions.md) when isolating a subsystem. Earlier item sensing belongs to `ai`, full neighbor ranking to `mob`. Use `-Dpulseguard.core.disable=ai,mob` to isolate both. Earlier integer encoding uses `packet`, new tracking differences use `network`. The groups are independent.
+
 ### Install and roll back
 
-1. Stop the server. Place `PulseGuard-Core-6.0.0.jar` next to the Paper JAR in the server root. Keep the plugin in `plugins/`.
+1. Stop the server. Place `PulseGuard-Core-7.0.0.jar` next to the Paper JAR in the server root. Keep the plugin in `plugins/`.
 2. Add the agent argument before `-jar` in the existing Java command. Keep the existing memory, GC and launch options. Replace `paper.jar` with the server file name.
-3. Look for `[PulseGuard Core 6.0.0]` in the startup log and run `/pulse core` in game. If your host restricts JVM arguments, use the plugin alone.
+3. Look for `[PulseGuard Core 7.0.0]` in the startup log and run `/pulse core` in game. If your host restricts JVM arguments, use the plugin alone.
 4. To roll back, stop Paper, remove the `-javaagent` option and restart. Remove the option before moving the file or the JVM may fail to start. Reloading the plugin cannot undo class changes.
 
 ~~~sh
-java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 ### Exclude a group at startup
@@ -41,7 +47,7 @@ java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
 With Core installed, all matching groups participate by default. Keep a single `settings.yml`. For an isolation run, change the JVM arguments and replay the same machine and inputs. This example excludes hoppers and redstone.
 
 ~~~sh
-java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | Group | Use when checking |
@@ -53,6 +59,10 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar 
 | `wire` | [Conduction and dust connections](#pg-hopperwire) |
 | `chunk` | [Section unpacking and palette translation](#pg-networkio). Plugin pregeneration remains available |
 | `packet` | [Variable-length numbers and fixed bitsets](#pg-networkio). Offline compression settings remain unchanged |
+| `mob` | [Neighbors, attributes, collisions, paths and hoppers](#pg-mob7) |
+| `world` | [Terrain, sky light, sections, fluids and structures](#pg-world7) |
+| `network` | [Tracking, packets, NBT and identifiers](#pg-network7), independent of `network.enabled` |
+| `foundation` | [Spatial, text, inventory, ticks, maps and weights](#pg-foundation7) |
 
 Use comma-separated, case-insensitive names. Each matching class stays entirely original, including other transformations in that class. This avoids emitting an unchecked combination. `/pulse core` distinguishes opt-outs from mismatched fingerprints. Unknown names prevent Core registration for that startup. The plugin works independently. Remove the property and restart to restore the groups. `/pulse reload` cannot change loaded classes.
 
@@ -98,6 +108,313 @@ Golem sensing, deep sleep and enchantment slots replace just the direct `anyMatc
 - Compare redstone order, fluid spread, protection vetoes, item counts and XP on identical fixtures. Remove the argument and restart on verification or linkage errors. See [verification](#pg-compatibility), [measurements](#pg-performance) and [troubleshooting](wiki/en/faq.md).
 
 [Contents](#pg-toc) · [Read this page](wiki/en/core.md)
+
+---
+
+<a id="pg-mob7"></a>
+
+## Entities, paths, voxels and transfers
+
+These 13 mechanisms ship in the `mob` group of [Core](#pg-core). They require no changes to sensing, pathfinding, collision or hopper frequency. For earlier mechanisms see [sensing and reconstruction](#pg-brainpaths), [collision geometry](#pg-collision) and [hoppers and redstone](#pg-hopperwire).
+
+### Sensing and attributes
+
+| ID | Work changed | Constraints and cost |
+|---|---|---|
+| M01 | The two visible and invisible ID sets in `Sensing` start at an expected size of two. Small target groups use smaller resident arrays and have less storage to clear | The same two fastutil sets clear every tick. Dense groups may need extra resizes on first use. Visibility expires on schedule |
+| M02 | For plain ArrayLists of 32 through 65,536 entries, `NearestLivingEntitySensor.doTick` computes one distance key per candidate, stably merges indices and applies permutation cycles to the original list. Already sorted input exits early | All candidates remain visible to later AI. Equal keys retain encounter order. Double.compare handles signed zero and NaN. Temporary storage is at most about 16n bytes plus headers. Short, custom or oversized lists use the original sort |
+| M03 | After reading the base value, `AttributeInstance.calculateValue` goes straight to the original sanitizer if the operation map is empty. This bypasses three modifier loops | Existing categories with empty contents still take the general path. Attribute bounds, dirty flags, synchronization and modifier order remain intact |
+
+The 6.0 nearby-item sensor can stop after finding a single visible item. M02 must provide a complete ordered list of living entities for later memory queries. Watch scratch allocation for large, almost sorted groups. Test forks that change positions during a sort or give the distance function side effects separately.
+
+### Path search and neighbor evaluation
+
+| ID | Method | Work saved and limits |
+|---|---|---|
+| M04 | `PathFinder.findPath` candidate selection | Resolve each stateless comparator chain once at first use. Reached paths rank by length. Other paths rank by distance to target and then length. Keeps the original comparator functions and tie order. No node reuse between searches |
+| M05 | `BinaryHeap.clear` in the open set | Release references from slots 1 through size−1 of the previous active range. Slot zero stays intact to preserve the existing peek result on an empty heap. This adds clearing writes and other references can still retain chains |
+| M06 | `WalkNodeEvaluator.checkNeighbourBlocks` hazard classification | Extract damage, fire, lava, water and caution mappings from the verified original method. Index only these immutable relationships by enum ordinal. Preserve order and first hit across the 24 neighbor reads. Unrecognized classes stay original |
+| M07 | `WalkNodeEvaluator.hasCollisions` cache misses | Bind a callback to each evaluator and obtain the AABB from fastutil's lookup key. This avoids capturing a fresh box per candidate. Keep the original map and collision call with no cross-world answers |
+
+Search budgets, costs and path acceptance remain unchanged. For M05 measure retained heap and clearing time. Savings from M07 depend on whether the JIT eliminated the old allocations.
+
+### Collision shapes and movement
+
+- **M08　Voxel range fill**. `BitSetDiscreteVoxelShape.withFilledBounds` uses BitSet ranges for a valid volume, complete slabs or contiguous Z rows. A solid 16 × 16 × 16 volume needs one range operation, which still writes individual machine words. Original bounds remain intact. Invalid coordinates and potentially overflowing indices fall back to the old loop.
+- **M09　Column boundaries**. `DiscreteVoxelShape.firstFull` and `lastFull` share a column search. Bitset shapes on the Z axis use forward or reverse set-bit scans and clamp answers to the queried column. Empty columns return depth or zero. Other axes, depth below eight, unsafe indices and potentially sparse scans extending over 1,024 extra bits keep the cell loop.
+- **M10　Vector projection**. For two stock vectors `Vec3.projectedOn` computes squared axis length once and combines the two scale allocations. Each component still multiplies by the dot product first and the reciprocal second to preserve rounding. A zero axis returns the original axis object. Subclasses keep their virtual calls.
+
+### Hoppers and drops
+
+- **M11　Linear slots**. `HopperBlockEntity.isFullContainer` reads ordinary containers by index, avoiding flat slot table lookup, indirection and temporary arrays for oversized inventories. Sided inventories still call `getSlotsForFace` and preserve face, duplicates and order. Return at the first available slot as before.
+- **M12　Intake overlap**. `HopperBlockEntity.entityInside` combines translation with strict overlap testing. Stock boxes need no temporary moved box. Merely touching the boundary remains outside. Custom boxes keep their original calls. Intake shape, transfers, cooldowns and event entry points stay intact.
+- **M13　Dropped item filter**. `ItemEntity.areMergable` checks the original item-type predicate first. Different items skip count and maximum stack component reads. Matching types still perform capacity and component checks, potentially repeating the type test. Benchmark homogeneous piles separately.
+
+### Experiments and rollback
+
+Run the real Paper classes with registries on 1.21.11 #133 and 26.4.1 #90. All ordered result digests matched within each build before and after this group. `verify/MobProbe.java` bootstraps registries only. The fixture supplies missing stack limits for four items in memory when needed. No player worlds are opened.
+
+| Measurement | Original | With this group |
+|---|---|---|
+| Initial integer array slots in both sight sets combined | 66 | 10 |
+| Distance calls for a fixed full ranking of 500 entries | 7,162 | 500 |
+| Direct node references in a cleared 512-entry heap | 512 | 1 |
+
+Each endpoint covered 101,365 cases across 13 permutations, six base attributes, 40 short searches, five heaps, 1,600 shapes, 48,000 column boundary pairs, 25,000 projections, 25,000 intake overlaps, 629 capacity checks and 1,072 merge checks. Ranking and intake directly exercised the extracted computations. Searches checked result selection outside a full AI loop. Separate in-memory contexts checked 10,000 real neighbor evaluations and 2,000 collision cache calls per endpoint. Ten distinct boxes required ten callbacks in each case. These counts cannot predict server MSPT.
+
+Prepare `PAPER_CP` as in the [build instructions](#pg-build). Use two JVMs with the same build. On Windows the classpath separator is a semicolon. Compare the `RESULT` rows in order. `WORK` rows measure operation counts. Also check `/pulse core` and the [site list](#pg-sites) at runtime.
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/mob-probe verify/MobProbe.java
+java -Xverify:all -cp "build/mob-probe:$PAPER_CP" MobProbe false
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/mob-probe:$PAPER_CP" MobProbe true
+~~~
+
+On staging copies, compare obstructions, equal-distance targets, modified attributes, different ground hazards, hopper faces and item components. Add `-Dpulseguard.core.disable=mob` before `-jar` and restart to isolate this group. Every affected class stays original, potentially disabling other changes in that class too.
+
+### Source comparisons
+
+- Leaf's [sight expiry](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0183-Use-direct-iteration-on-Sensing.tick.patch), [attribute updates](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0146-optimize-attribute.patch) and [archived living entity ordering](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/work/server/minecraft-patches/features/0169-Smart-sort-entities-in-NearestLivingEntitySensor.patch) explore caching, dirty attributes and ranking. These changes keep the original expiration and synchronization rules and merge sorted indices stably.
+- Lithium's [path evaluation](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/ai/pathing/WalkNodeEvaluatorMixin.java), [hopper storage](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/block/hopper/HopperBlockEntityMixin.java) and [experimental item merging](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/experimental/entity/item_entity_merging/ItemEntityMixin.java) illustrate ways to narrow searches and avoid rescanning. Core keeps the original world access, inventory callbacks and entity selection entry points.
+- Moonrise's [shape data cache](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/collisions/DiscreteVoxelShapeMixin.java) and [bitset traversal](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/collisions/BitSetDiscreteVoxelShapeMixin.java) illustrate the underlying layout. The new range fill and column queries use the existing bitset.
+
+[Contents](#pg-toc) · [Read this page](wiki/en/mob7.md)
+
+---
+
+<a id="pg-world7"></a>
+
+## World generation, skylight and section data
+
+**Scope**　W03 / W04 / W06 are conditional paths excluded from the 51. See the [catalog](wiki/en/directions.md) for caller and input limitations.
+
+These algorithms belong to the `world` group of [Core](#pg-core). Matching classes load on demand with normal random ticks, fluid updates and chunk requests. Check `/pulse core`. To exclude this group for testing, put `-Dpulseguard.core.disable=world` before `-jar` and restart. Exclusions retain whole original classes, so palette re-encoding in the shared `PalettedContainer` class also stays original.
+
+### Biomes and climate
+
+#### W01  Reuse coordinate prefixes for eight corners
+
+`BiomeManager.getBiome` compares perturbed distances to eight quart-grid corners. Split by X into two groups, then by Y into four groups. The two Z candidates in each group can share the first two steps. Calls to the original stepping function fall from 64 to 54 per lookup, with two X prefixes, four XY prefixes and six remaining steps for each corner. No seed or result survives the call.
+
+All eight candidates are still compared in order. The server computes each jitter using `getFiddle`. The squared distance keeps Z, Y, X addition order and ties favor the first candidate. The earlier position-based entry point and the newer integer entry point were tested separately. An earlier experiment rejecting distant corners added branches and ran slower on the test machine. The released implementation uses prefix reuse.
+
+#### W02  Fixed seven-axis climate distance
+
+`Climate.RTree.Node.distance` evaluates one candidate against climate coordinates. Unroll the seven iterations, evaluate axis distances in order and add their squares. This retains each build's version of `Climate.Parameter.distance`, its endpoint semantics, explicit array checks where present and long overflow behavior. The tree, candidate order and custom distance metric entry points remain intact. A JVM that already unrolls this loop may see little change.
+
+### Skylight columns
+
+#### W03  Fill equal heights a word at a time
+
+`ChunkSkyLightSources.fill` constructs a repeated 64-bit pattern for a uniform height. At nine bits per height, a word holds seven entries. A section covering 256 columns needs 36 full words and one tail. All padding and unused tail bits remain intact. This requires the exact `SimpleBitStorage` class and a value representable by its bit width.
+
+#### W04  Reduce the maximum directly from skylight storage
+
+`getHighestLowestSourceY` scans packed words without computing the word index for each cell. A zero word is handled in one step. Reaching the maximum permitted by the width ends the scan. Only valid lanes count and the original server helper handles the lower-bound sentinel. Custom storage keeps individual reads and writes. Servers with alternative lighting paths may rarely call these methods.
+
+### Section writes and counting
+
+#### W05  Preserve counters when writing back the same state
+
+`LevelChunkSection.setBlockState` completes the palette write, locking and necessary resizing first. If the old and new values are the same non-null object, avoid decrementing and incrementing the same nonempty, random tick and fluid counters. This requires an original callback that already returns immediately for identical inputs. Changed states retain every callback including special collision and random tick list maintenance.
+
+#### W06  Local histogram for small palettes
+
+For 4,096 entries of up to eight bits in standard storage, `PalettedContainer.count` records frequencies and the order in which IDs first appeared. Add each distinct ID to the original map once, then use the original map iteration and callback. Alternating two IDs takes two hash-map updates instead of 4,096. The two scratch arrays use at most 1,280 bytes of payload. Wider storage, smaller containers, third-party storage and single-value fast paths keep their original algorithms.
+
+This operation counts occurrences. [Section re-encoding](#pg-networkio) translates IDs between palettes. Their input conditions and outputs differ.
+
+### Fluids and block properties
+
+#### W07  Track nearby drainage holes during a spread operation
+
+`FlowingFluid.SpreadContext.isHole` stores unknown, false and true states for a horizontal 5 × 5 neighborhood in 50 bits of one long. First access calls the original calculation. A hit avoids constructing a capturing callback and probing a hash map. Farther positions keep the original cache. Keys come from the server's own relative coordinate function. Results expire with the spread context and never carry over to another tick. Each context adds one long and retains its original map for distant coordinates.
+
+#### W08  Use a property's internal index to find the next value
+
+For standard integer and enum properties, `StateHolder.cycle` reads the internal index and verifies the current value at that index before selecting the next list entry, wrapping at the end. This avoids searching from the beginning. Booleans, custom properties and mismatched indices keep list lookup. Age and direction follow the server's value order and continue through `setValue`.
+
+### Structure generation and queries
+
+#### W09  Point membership in immutable piece lists
+
+`PiecesContainer.isInsidePiece` operates on a list fixed with `List.copyOf` at construction. Indexed access avoids creating a list iterator per query. Each test reads the current box and stops at the first hit. Moving a structure cannot leave a cached box behind.
+
+#### W10  Merge structure boxes in one pass
+
+`calculateBoundingBox` copies the first box and expands the fresh result one piece at a time, avoiding stream construction, mapping and collection. Input boxes stay unchanged. When the first box is a subclass, the original aggregation entry point copies it to avoid relying on overridden coordinate accessors. Older containers that can be empty retain the original empty-list behavior.
+
+#### W11  Return existing template classifications immediately
+
+Template `StructureTemplate.Palette.blocks` checks for an existing block classification. A hit returns the same list object and avoids creating the mapping callback. A miss retains atomic `computeIfAbsent` on the original concurrent map. Cold requests pay one extra lookup. Repeated templates and jigsaw lookups are more promising workloads.
+
+### Heightmap generation
+
+#### W12  Track unfinished heightmaps with a per-column mask
+
+This targets the checked builds from 26.3 onward in `Heightmap.primeHeightmaps`. For an `EnumSet` of 1–31 entries, create a heightmap array once in enum order. Each column uses integer bits for unfinished maps. Visit predicates from the lowest set bit, clearing a bit on a hit. This saves per-column list copying, removal and shifting. The final hit finishes the column. Older builds initialize and traverse maps differently and keep their original function. Empty sets and other set implementations also stay on the original path.
+
+### Research and verification
+
+- [C2ME's corner accuracy check](https://github.com/RelativityMC/C2ME-fabric/blob/f8ff37722bbf33b8b1f29347c15b2d0835b08561/src/jmh/java/natives/accuracy/BiomeAccessAccuracy.java) demonstrates coordinate-by-coordinate comparison. The replacement in [C2ME's access layer](https://github.com/RelativityMC/C2ME-fabric/blob/f8ff37722bbf33b8b1f29347c15b2d0835b08561/c2me-opts-natives-math/src/main/java/com/ishland/c2me/opts/natives_math/mixin/MixinBiomeAccess.java) is commented out in this revision. [Leaf's archived patch](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/removed/1.21.3/server/0063-Moonrise-Optimise-BiomeManager-getFiddle.patch) examines one jitter calculation. W01 reuses intermediate work shared by several candidates.
+- [Moonrise block counting](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/block_counting/BitStorageMixin.java) also needs the coordinates of randomly ticking blocks. W06 changes the frequency-only operation and leaves Moonrise's coordinate collection intact. [Lithium heightmap updates](https://github.com/CaffeineMC/lithium/blob/fbfec7183add28abc45f90f8a28e3685ca8c72ec/common/src/main/java/net/caffeinemc/mods/lithium/common/world/chunk/heightmap/CombinedHeightmapUpdate.java) narrow the set of maps still requiring work. W12 applies to bulk initialization and retains the original predicate order.
+
+| Checks | Records per endpoint | Scope |
+|---|---|---|
+| W01, W02 | 80,000 coordinates and 10,000 climate distances | Proxy sampler logs the selected coordinate. A fixed climate node receives varied inputs |
+| W03, W04 | 1,800 packed arrays and 3,600 maxima | Nine world heights, random high bits and tails |
+| W05, W06 | 16,384 section writes and 891 count callbacks | Previous state, random tick flags and callback order |
+| W07, W08 | 2,250 hole checks and 256 property combinations | Water and lava, in-memory neighbor read counts, crop age and chest orientation |
+| W09–W11 | 4,000 points, 20 boxes and 80 cache hits | Mineshaft rooms and repeated access to an empty template |
+| W12 | 47 heightmaps | Single-section in-memory prototype chunk. The older endpoint keeps its original method |
+
+The source package includes `verify/ProbeWorld.java`. This probe uses actual Paper classes and in-memory fixtures. For both 1.21.11 #133 and 26.4.1 #90, all twelve ordered digests matched within the same build before and after applying this group. Follow the [build guide](#pg-build) for the matching implementation and dependencies. Run `ProbeWorld` in independent JVMs and compare the `RESULT` lines. The probe initializes registries without starting the server main program. On a staging server, compare terrain, biome locations, structure boundaries, crops and fluid mechanisms with the same seed. Measure chunk generation time and allocation rate.
+
+[Contents](#pg-toc) · [Read this page](wiki/en/world7.md)
+
+---
+
+<a id="pg-network7"></a>
+
+## Chunk tracking, networking and NBT
+
+**Scope**　N01 / N02 are conditional paths excluded from the 51. See the [catalog](wiki/en/directions.md) for caller and input limitations.
+
+These optimizations target visibility calculations, outbound fields, NBT and resource identifiers. Install [Core](#pg-core), restart and inspect `network` with `/pulse core`. The plugin also works on its own. Section conversion and variable-length integers from 6.0 remain in [chunk and packet](#pg-networkio). Each ID identifies a distinct computation or storage technique. Applying the same method to several array types retains a single ID.
+
+### Chunk tracking
+
+#### N01 Compute view differences by column
+
+When a player changes chunks, `ChunkTrackingView.difference` reports the coordinates entering and leaving view in order. For intersecting footprints the original checks both views for every cell of the bounding rectangle. At a fixed X, accepted Z coordinates in a standard `Positioned` view form one continuous interval. Core computes the two endpoints for each view, emitting only the non-overlapping portions in coordinate order. Using `d² − 1` for radius d accounts for strict inequality. The two-chunk margin and X and Z traversal order stay intact.
+
+| Equal radii, one chunk east | Original containment checks | Columns processed | Unchanged add and remove calls |
+|---|---|---|---|
+| 8 | 760 | 20 | 38 |
+| 16 | 2,520 | 36 | 70 |
+| 32 | 9,112 | 68 | 134 |
+
+These are operation counts for the stated geometry. Each column still requires range calculations and all callbacks still execute. The specialization covers intersecting standard views at distances 1 through 128 with both center coordinates within ±2,000,000. Other inputs retain the original path. Benefits may be small for short distances and large jumps.
+
+#### N02 Test the nearest point of a rectangle
+
+When `containsChunkAround` asks whether a rectangle contains any visible chunk, clamp each coordinate of the view center to the corresponding rectangle bounds. Visibility is monotonic in each axis distance. One original `contains` call therefore suffices. A 9×9 region wholly outside the footprint drops from 81 tests to one. Of the checked builds, only 26.4 #71 and 26.4.1 #74 and #90 have this entry point. Custom views, negative margins, margins above 1,024 per side and unusual coordinates use the original code.
+
+Both operations keep the recipients, view radius and callback order intact. They leave tickets, simulation distance and terrain generation alone. Some Paper paths use Moonrise for chunk management and may bypass these methods. Check [Paper ChunkMap integration](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/server/level/ChunkMap.java.patch#L72-L94) and the live call stack before assuming coverage.
+
+### Outbound encoding
+
+#### N03 Write short ASCII strings directly
+
+`Utf8String.write` originally allocates a temporary ByteBuf, encodes into it and then copies into the destination. For ASCII, UTF-8 byte count equals string length. With an immutable String of up to 4,096 characters, valid character and byte limits, and writable space of at least length plus five, write the VarInt length and ASCII data directly. Non-ASCII text, mutable sequences, excessive input, read-only buffers and tight boundaries retain the original encoder. The character check trades an extra scan for avoiding an intermediate buffer and copy.
+
+#### N04 Build enum masks directly
+
+`FriendlyByteBuf.writeEnumSet` retains declaration order for membership tests. It sets bits directly in the final byte array, avoiding a temporary BitSet, its internal long array and a conversion. The first constant uses the low bit of the first byte. Unused high bits remain clear. Only exact FriendlyByteBuf and RegistryFriendlyByteBuf classes participate. Subclasses keep the original overridable calls.
+
+[Velocity outbound strings](https://github.com/PaperMC/Velocity/blob/e91d99da3b8f62f3e668799ea81037338589d08a/proxy/src/main/java/com/velocitypowered/proxy/protocol/ProtocolUtils.java#L317-L321) illustrate calculating length before writing. These changes preserve framing, compression thresholds, encryption and inbound checks. Nothing is shared between players. The target is packet construction CPU and temporary memory. Wire byte counts remain the same.
+
+### NBT containers
+
+#### N05 Reuse a local entry cursor
+
+`CompoundTag.sizeInBytes` and ordinary `write(DataOutput)` use a reusable cursor for exact fastutil Object2ObjectOpenHashMap storage. Size accounting avoids creating one entry object per element. Writing obtains values directly without looking up each key again. Each entry is consumed before advancing. Order, named writes and the end marker remain intact. Other maps and subclasses keep their own traversal. See [Paper copying](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/nbt/CompoundTag.java.patch#L27-L35) and [Moonrise serialization](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/nbt_rw/CompoundTagMixin.java#L38-L65).
+
+#### N06 Bulk copy immutable scalar lists
+
+`ListTag.copy` checks lists backed by an exact ArrayList with at least eight entries. If all elements share the same exact type among IntTag, ByteTag, LongTag and StringTag, their `copy` methods simply return themselves. Copy the reference array in bulk, returning an independent mutable list. The type check remains linear but avoids per-element copies and appends. Mutable arrays, nested containers, nulls and mixed values keep deep copying.
+
+#### N07 Resolve typed child containers directly
+
+`getCompoundOrEmpty` and `getListOrEmpty` inspect the type after the original lookup and return the matching container itself. The successful path previously wrapped it in an Optional and immediately unwrapped it. Missing or mismatched values still produce a fresh empty container. Defaults are never shared across calls.
+
+### SNBT and binary data
+
+#### N08 Scan the key grammar once
+
+`StringTagVisitor` retains the case-insensitive checks for true and false and substitutes a direct scan for a verified fixed ASCII pattern. Initial characters allow letters, period and underscore. Subsequent positions also permit digits, plus and minus. This avoids a Matcher allocation per key. Empty keys, non-ASCII characters and special symbols still trigger escaping.
+
+#### N09 Append text directly to the destination
+
+`StringTagVisitor.visitString` passes its destination builder to `StringTag.quoteAndEscape`. Plain text without control characters, quotes or backslashes is appended as a whole, avoiding a temporary builder and string. Escaped characters retain the original quote selection and encoding rules. A special character near the end can make the precheck costly.
+
+#### N10 Use absolute byte buffer reads
+
+`NbtOps.createByteList` reads the full capacity. If limit equals capacity, read by absolute index into a new array without a duplicate view. A narrower limit still requires a duplicate with its own limit cleared. The original position, mark and limit survive. The result remains an independent copy.
+
+### Resource identifiers
+
+#### N11 Reuse short identifier text
+
+`Identifier.toString` lazily retains a `namespace:path` result up to 128 characters long. The immutable identifier gains a reference field. Short text may remain live until the identifier is collected. There are no global roots. Concurrent first readers can compute identical values independently. Compared with [Leaf identifier caching](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0272-Cache-identifier-toString-and-hash.patch#L27-L38), this stores only short strings and leaves hashing alone.
+
+#### N12 Fuse localization key concatenation
+
+For `Identifier.toLanguageKey` with a prefix or both affixes, combine two string concatenations into one using the namespace and path fields directly. Dot separators and null conversion semantics remain intact. This avoids an intermediate `namespace.path` without retaining any language or player state. Only expected separators and parameter signatures qualify.
+
+### Writing lists and editing arrays
+
+#### N13 Inline anonymous compound wrappers
+
+Ordinary `ListTag.write(DataOutput)` encodes non-compound elements in mixed lists using empty-name wrappers. Write the same type, empty name, value and end marker directly, avoiding a temporary CompoundTag and single-entry map. Existing empty-name wrappers still receive another layer. Ordinary compounds pass through. See [Moonrise list writing](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/nbt_rw/ListTagMixin.java#L65-L89). Dedicated Moonrise write paths bypass this optimization.
+
+#### N14 Move primitive slices directly
+
+When deleting an element from ByteArrayTag, IntArrayTag or LongArrayTag, allocate a destination with the known primitive type after the original element access and bounds check. Copy the two surviving slices directly, avoiding generic array type dispatch. A fresh array and copying the remaining elements are still necessary. Order, return value and observations through the old array remain unchanged.
+
+### Verification and rollback
+
+- `NetworkPassTest` compares the coordinate-by-coordinate view algorithm, rectangle boundaries, every UTF-16 code unit in both key positions, escaping, buffer marks, container fallbacks and array deletion order.
+- For each of 1.21.11 #133 and 26.4.1 #90, compare real unmodified and transformed classes using 2,048 view changes, 195 UTF-8 cases, all 131,072 subsets of a 17-constant enum and 512 compound NBT and identifier rounds. The newer endpoint also ran 65,536 rectangle cases. Each build produced byte-identical before and after outputs.
+- `verify/NetworkProbe.java` requires matching implementation classes and runtime libraries. Follow the [probe build instructions](#pg-build) and pass one output filename. The probe bootstraps registries without launching the server main. Run once each with and without the Core argument, compare binary files and check that `transformed` changes from false to true.
+- On a staging copy, test movement across chunks, teleports, item persistence, scoreboards and protocol translation. Add `-Dpulseguard.core.disable=network` before `-jar` and restart to exclude this group. Whole-class fallback can exclude other changes in FriendlyByteBuf as well. Live throughput, MSPT and bandwidth still require comparable workloads.
+
+[Contents](#pg-toc) · [Read this page](wiki/en/network7.md)
+
+---
+
+<a id="pg-foundation7"></a>
+
+## Spatial scans, scheduled ticks and common algorithms
+
+**Scope**　F07 / F09 / F15 are conditional paths excluded from the 51. See the [catalog](wiki/en/directions.md) for caller and input limitations.
+
+The 15 changes here use the `foundation` group of [Core](#pg-core). Add `-Dpulseguard.core.disable=foundation` before `-jar` and restart to exclude the group. Check [spark](https://docs.papermc.io/paper/profiling/) for CPU or allocation pressure in the relevant calls before comparing runs.
+
+### Block scans and coordinates
+
+| ID | Technique | Boundary cases |
+|---|---|---|
+| F01 | `Cursor3D.advance` increments X, carries to Y at the row end and to Z at the plane end. This removes two divisions and two remainders per normal position | Preserve order, edge classification and stopping position. Invalid width or height and negative counter overflow use the original code |
+| F02 | `SectionPos.blockToSection` keeps the upper 22 X bits, moves the Z field in one step and sign-extends Y separately | Tests cover all 4,096 packed heights and random horizontal coordinates |
+| F03 | `Mth.wrapDegrees` bypasses floating remainder for inputs in [-180,180) | 180 still becomes -180. Signed zero, infinities and NaN are checked without sacrificing angle precision |
+| F04 | `Mth` derives bit lengths from leading zeros. Rounding up uses n−1. Rounding down uses the highest set bit | Nonpositive logarithms call the host. Preserve 32-bit overflow for capacity bounds. Three related methods count as one technique |
+| F05 | `ARGB.average` keeps common bits and shifts differing bits after masking the low bit of each channel | Equivalent to independent integer averages including alpha, with no approximate palette |
+
+### Plain text, line endings and filtering
+
+- **F06 Formatting**. `StringUtil.stripColor` searches for the marker before creating a regular expression matcher. Keep the complete Paper pattern when a marker is present. Heavily formatted text can pay for the extra search.
+- **F07 Lines**. Count CRLF once while retaining lone CR, LF, vertical tab, form feed, NEL and both Unicode separators. Only the final character is needed for suffix detection. Empty strings still have zero lines.
+- **F08 Filtering**. Call the host character policy and allocate a builder only on the first rejected character. Append whole accepted ranges. Preserve optional LF and UTF-16 surrogate behavior. Chat checks and protocol limits remain in place.
+
+### Containers and queues
+
+- **F09 Dynamic clearing**. An exact `NonNullList` backed by a plain `ArrayList` with no default value can clear the backing array directly. This avoids repeated front shifts. Fixed slots, subclasses and custom lists use the original. This does not speed up every chest.
+- **F10 Ring storage**. `ArrayListDeque` handles ordinary wrapping with a range check or subtraction and retains remainder for other cases. Growth copies up to two segments after normalizing the possibly oversized head. Subclasses keep individual reads.
+- **F11 Tick lookup**. An empty `LevelChunkTicks` position index and an exact `BlockPos` allow a false result without building a probe. Mutable positions and subclasses keep their original position-copy semantics. Nonempty indexes use normal lookup.
+- **F12 Tick serialization**. For zero or one active entry, copy pending records and convert the single active tick if present. Preserve `lastSaved`, relative delay and queue contents. Multiple active entries keep the host ordering. [Lithium scheduling](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/world/tick_scheduler/LevelChunkTicksMixin.java) and [Moonrise dirty tracking](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/chunk_system/LevelChunkTicksMixin.java) informed this review. The queue and storage protocol stay intact.
+
+### Maps, random choice and entity indexes
+
+- **F13 Map pixels**. Copy the viewer's current dirty rectangle by row, with a single copy for full width and direct reads for one column. Each result remains independent. [Paper map rendering](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java.patch) and [Lithium framed maps](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/entity/framed_maps/MapItemSavedData$HoldingPlayerMixin.java) highlight the importance of viewer state. Tests cover 3,000 rectangles without third-party map renderers.
+- **F14 Large weighted tables**. At construction, `WeightedList.Compact` builds cumulative upper bounds for at least 128 valid entries using one extra int per entry. Test the first bucket then find the first bound strictly above the ticket by binary search. Preserve zero weights, random calls and ticket mapping. Small tables, invalid weights and invalid tickets retain linear selection. See [Paper selectors](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/util/random/WeightedList.java.patch) and [Leaf membership checks](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/work/server/minecraft-patches/features/0239-Use-HashedList-on-WeightedList.patch). Building a table for one draw may cost more than it saves.
+- **F15 Entity buckets**. With only the base type in `ClassInstanceMultiMap`, check the base class and update its list directly. Once a second index exists, restore general updates for all buckets. Compare [Lithium class groups](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/chunk/entity_class_groups/ClassInstanceMultiMapMixin.java). No world entity cache is retained.
+
+### Replay
+
+Use `verify/FoundationProbe.java` in the [build environment](#pg-build) with the same commands as `CodecProbe`, substituting the class and output names. Each endpoint exercises 945 cursor volumes, 150,000 packed and numeric inputs, 10,000 strings, 5,000 deque operations, 5,806 tickets, lists, type indexes and scheduled ticks. The probe loads 20 transformed sites. Map pixels are tested separately in `FoundationTest`. See [timings](#pg-performance).
+
+[Contents](#pg-toc) · [Read this page](wiki/en/foundation7.md)
 
 ---
 
@@ -161,7 +478,7 @@ Collision handling first finds nearby candidates, then determines where a line, 
 
 ### Enabling, checking and rolling back
 
-Follow [Core installation](#pg-core) and place `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar`. Farm and machine interventions can stay disabled. Check `/pulse core` and the [site list](#pg-sites). Full coverage requires both `AABB` and `VoxelShape` to load and match their input and output fingerprints. These counters indicate class transformations, without measuring call frequency.
+Follow [Core installation](#pg-core) and place `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar`. Farm and machine interventions can stay disabled. Check `/pulse core` and the [site list](#pg-sites). Full coverage requires both `AABB` and `VoxelShape` to load and match their input and output fingerprints. These counters indicate class transformations, without measuring call frequency.
 
 To roll back, stop the server, remove the startup argument and restart. Neither `/pulse mode observe` nor `/pulse reload` can undo startup transformations. Verify other agents modifying hit detection or spatial calculations separately.
 
@@ -210,11 +527,11 @@ Compare only within one build. Versions can produce different bytes due to under
 probe_dir=$(mktemp -d)
 javac -proc:none -cp "$PAPER_CP" -d "$probe_dir" verify/GeometryProbe.java
 java -Xverify:all -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/base.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
 cmp "$probe_dir/base.bin" "$probe_dir/core.bin"
 ~~~
 
-Check that Core fingerprints match the selected build. Untransformed runs can also produce identical bytes. For missing classes, check whether the launcher was used alone or runtime dependencies were omitted. The source archive contains original result summaries in `evidence/core/geometry-summary.txt`.
+Check that Core fingerprints match the selected build. Untransformed runs can also produce identical bytes. For missing classes, check whether the launcher was used alone or runtime dependencies were omitted. The source archive contains original result summaries in `evidence/core/6.0.0/geometry-summary.txt`.
 
 ### Checks on a live server
 
@@ -234,7 +551,7 @@ These four changes target item sorters, storage rooms and long dust circuits. Ea
 
 ### Enable and check
 
-Follow the [Core installation guide](#pg-core) to place `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar` and restart the server. The plugin alone leaves these methods unchanged. Let a hopper move items, place and power dust, then check `/pulse core`. The names below identify the changes in the [site list](#pg-sites) and verification results. A fork or a different redstone engine may bypass a method. A successful match says nothing about how often the server uses it.
+Follow the [Core installation guide](#pg-core) to place `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar` and restart the server. The plugin alone leaves these methods unchanged. Let a hopper move items, place and power dust, then check `/pulse core`. The names below identify the changes in the [site list](#pg-sites) and verification results. A fork or a different redstone engine may bypass a method. A successful match says nothing about how often the server uses it.
 
 | Identifier | Work avoided | Example workload |
 | --- | --- | --- |
@@ -344,20 +661,20 @@ For -1 with enough big-endian space, VarInt needs two buffer calls instead of fi
 
 ## Core transformations by method
 
-PulseGuard Core 6.0.0 adds 16 sites across seven groups in each checked build. Each substitution counts once. One algorithm can apply at multiple sites. These counts say nothing about execution frequency, the number of features or time saved.
+This page audits methods in the release JAR. See [mechanisms](wiki/en/directions.md) for functionality. Multiple methods or builds can share a single ID. General passes and the seven 6.0 groups are included under previous sites.
 
 ### Identify the build
 
-| ID | Paper build | Target classes | General sites | Seven groups | Total sites | Extra skips |
+| ID | Paper build | Classes | Previous sites | New sites | Total sites | Extra skips |
 |---|---|---|---|---|---|---|
-| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 100 | 104 | 16 | 120 | 0 |
-| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 100 | 104 | 16 | 120 | 0 |
-| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 100 | 104 | 16 | 120 | 0 |
-| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 101 | 105 | 16 | 121 | 0 |
-| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 102 | 107 | 16 | 123 | 1 |
-| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 103 | 110 | 16 | 126 | 1 |
-| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 103 | 110 | 16 | 126 | 1 |
-| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 103 | 110 | 16 | 126 | 1 |
+| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 139 | 120 | 65 | 185 | 1 |
+| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 139 | 120 | 65 | 185 | 1 |
+| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 139 | 120 | 65 | 185 | 1 |
+| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 140 | 121 | 65 | 186 | 0 |
+| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 142 | 123 | 66 | 189 | 1 |
+| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 143 | 126 | 67 | 193 | 1 |
+| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 143 | 126 | 67 | 193 | 1 |
+| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 143 | 126 | 67 | 193 | 1 |
 
 Build links open Paper metadata. Match both version and build number, then look for the ID below. `A–H` includes all eight builds. Class names omit `net.minecraft.`. Identical class, method and target entries share a row. The last column counts substitutions in each listed build. Renamed methods such as `writeOld` and `writeSlow` have separate rows.
 
@@ -609,6 +926,99 @@ Selected stream queries become loops with early exits. See [Core internals](#pg-
 
 The source archive includes per-build records with full package names under `evidence/core`. Match the build number above to select the correct file.
 
+### 7.0 · mob
+
+[Details and tests](#pg-mob7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `world.entity.ai.sensing.Sensing.<init>` | `M01.sightCapacity` | A–H | 1 |
+| `world.entity.ai.sensing.NearestLivingEntitySensor.doTick` | `M02.stableRanking` | A–H | 1 |
+| `world.entity.ai.attributes.AttributeInstance.calculateValue` | `M03.unmodified` | A–H | 1 |
+| `world.level.pathfinder.PathFinder.findPath` | `M04.pathOrdering` | A–H | 1 |
+| `world.level.pathfinder.BinaryHeap.clear` | `M05.releaseHeap` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.checkNeighbourBlocks` | `M06.hazardTable` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.hasCollisions` | `M07.collisionFunction` | A–H | 1 |
+| `world.phys.shapes.BitSetDiscreteVoxelShape.withFilledBounds` | `M08.voxelRanges` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.firstFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.lastFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.Vec3.projectedOn` | `M10.scalarProjection` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.isFullContainer` | `M11.linearSlots` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.entityInside` | `M12.intakeOverlap` | A–H | 1 |
+| `world.entity.item.ItemEntity.areMergable` | `M13.itemPrefilter` | A–H | 1 |
+
+### 7.0 · world
+
+[Details and tests](#pg-world7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `world.level.biome.BiomeManager.getBiome` | `W01.cornerPrefix` | A–H | 1 |
+| `world.level.biome.Climate$RTree$Node.distance` | `W02.sevenAxes` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.fill` | `W03.replicatedLightFill` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.getHighestLowestSourceY` | `W04.packedLightMaximum` | A–H | 1 |
+| `world.level.chunk.LevelChunkSection.setBlockState` | `W05.identicalSectionWrite` | A–H | 1 |
+| `world.level.chunk.PalettedContainer.count` | `W06.paletteHistogram` | A–H | 1 |
+| `world.level.material.FlowingFluid$SpreadContext.isHole` | `W07.fluidHoleBits` | A–H | 1 |
+| `world.level.block.state.StateHolder.cycle` | `W08.propertySuccessor` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.isInsidePiece` | `W09.pieceMembership` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.calculateBoundingBox` | `W10.pieceEnvelope` | A–H | 1 |
+| `world.level.levelgen.structure.templatesystem.StructureTemplate$Palette.blocks` | `W11.templateHit` | A–H | 1 |
+| `world.level.levelgen.Heightmap.primeHeightmaps` | `W12.heightmapMask` | E–H | 1 |
+
+### 7.0 · network
+
+[Details and tests](#pg-network7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `server.level.ChunkTrackingView.difference` | `N01.columns` | A–H | 1 |
+| `server.level.ChunkTrackingView.containsChunkAround` | `N02.nearest` | F–H | 1 |
+| `network.Utf8String.write` | `N03.ascii` | A–H | 1 |
+| `network.FriendlyByteBuf.writeEnumSet` | `N04.enumMask` | A–H | 1 |
+| `nbt.CompoundTag.sizeInBytes` | `N05.entryCursor` | A–H | 1 |
+| `nbt.CompoundTag.write` | `N05.entryCursor` | A–H | 1 |
+| `nbt.ListTag.copy` | `N06.bulkScalarCopy` | A–H | 1 |
+| `nbt.CompoundTag.getCompoundOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.CompoundTag.getListOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.StringTagVisitor.handleKeyEscape` | `N08.keyGrammar` | A–H | 1 |
+| `nbt.StringTag.quoteAndEscape` | `N09.directQuote` | A–H | 1 |
+| `nbt.StringTagVisitor.visitString` | `N09.directQuote` | A–H | 1 |
+| `nbt.NbtOps.createByteList` | `N10.absoluteRead` | A–H | 1 |
+| `resources.Identifier.toString` | `N11.identifierText` | A–H | 1 |
+| `resources.Identifier.toLanguageKey` | `N12.fusedKey` | A–H | 2 |
+| `nbt.ListTag.write` | `N13.inlineWrapper` | A–H | 1 |
+| `nbt.ByteArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.IntArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.LongArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+
+### 7.0 · foundation
+
+[Details and tests](#pg-foundation7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `core.Cursor3D.advance` | `F01-carry` | A–H | 1 |
+| `core.SectionPos.blockToSection` | `F02-packedSection` | A–H | 1 |
+| `util.Mth.wrapDegrees` | `F03-degreeRange` | A–H | 2 |
+| `util.Mth.ceillog2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.log2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.smallestEncompassingPowerOfTwo` | `F04-bitLength` | A–H | 1 |
+| `util.ARGB.average` | `F05-colorAverage` | A–H | 1 |
+| `util.StringUtil.stripColor` | `F06-formatMarker` | A–H | 1 |
+| `util.StringUtil.endsWithNewLine` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.lineCount` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.filterText` | `F08-cleanRuns` | A–H | 1 |
+| `core.NonNullList.clear` | `F09-linearClear` | A–H | 1 |
+| `util.ArrayListDeque.copyCount` | `F10-ringSegments` | A–H | 1 |
+| `util.ArrayListDeque.getIndex` | `F10-ringSegments` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.hasScheduledTick` | `F11-emptyTickIndex` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.pack` | `F12-tinyTickSave` | A–H | 1 |
+| `world.level.saveddata.maps.MapItemSavedData$HoldingPlayer.createPatch` | `F13-pixelRows` | A–H | 1 |
+| `util.random.WeightedList$Compact.get` | `F14-prefixWeights` | A–H | 1 |
+| `util.ClassInstanceMultiMap.add` | `F15-baseBucket` | A–H | 1 |
+| `util.ClassInstanceMultiMap.remove` | `F15-baseBucket` | A–H | 1 |
+
 [Contents](#pg-toc) · [Read this page](wiki/en/sites.md)
 
 ---
@@ -617,26 +1027,26 @@ The source archive includes per-build records with full package names under `evi
 
 ## Compatibility and verification
 
-PulseGuard 6.0.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](#pg-core) bundles privately namespaced ASM 9.9.1.
+PulseGuard 7.0.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](#pg-core) bundles privately namespaced ASM 9.9.1.
 
 ### Builds checked
 
-| ID | Paper build | Target classes | General sites | Seven groups | Total sites | Extra skips |
+| ID | Paper build | Classes | Previous sites | New sites | Total sites | Extra skips |
 |---|---|---|---|---|---|---|
-| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 100 | 104 | 16 | 120 | 0 |
-| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 100 | 104 | 16 | 120 | 0 |
-| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 100 | 104 | 16 | 120 | 0 |
-| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 101 | 105 | 16 | 121 | 0 |
-| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 102 | 107 | 16 | 123 | 1 |
-| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 103 | 110 | 16 | 126 | 1 |
-| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 103 | 110 | 16 | 126 | 1 |
-| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 103 | 110 | 16 | 126 | 1 |
+| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 139 | 120 | 65 | 185 | 1 |
+| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 139 | 120 | 65 | 185 | 1 |
+| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 139 | 120 | 65 | 185 | 1 |
+| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 140 | 121 | 65 | 186 | 0 |
+| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 142 | 123 | 66 | 189 | 1 |
+| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 143 | 126 | 67 | 193 | 1 |
+| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 143 | 126 | 67 | 193 | 1 |
+| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 143 | 126 | 67 | 193 | 1 |
 
 Select a version to open the Paper build metadata. G and H are separate 26.4.1 alpha and beta builds. Each row covers a complete offline check with all groups enabled. General sites cover enums, horizontal loops, events, hashing and short-circuit queries. Totals count code substitutions. See the [method index](#pg-sites).
 
-### Coverage of the seven new groups
+### Eleven groups with startup exclusions
 
-All eight builds have the same site counts for the seven groups below. Actual use depends on the workload. A packet, for instance, may need no long integer encoding. Use `/pulse core` to check the groups loaded so far.
+This table counts code sites per build. The [new catalog](wiki/en/directions.md) groups mechanisms. The first seven groups continue from 6.0. See [startup exclusions](#pg-core).
 
 | Group | Sites per build | Operations and details |
 |---|---|---|
@@ -647,13 +1057,18 @@ All eight builds have the same site counts for the seven groups below. Actual us
 | `wire` | 2 | [Redstone](#pg-hopperwire) wire connections and neighboring conductors |
 | `chunk` | 2 | [Chunk storage](#pg-networkio) unpacking and palette re-encoding |
 | `packet` | 4 | [Packet encoding](#pg-networkio) for variable-length integers, lengths and fixed-width bit sets |
+| `mob` | 14 | [Entities and paths](#pg-mob7) |
+| `world` | 11–12 | [World and light](#pg-world7) |
+| `network` | 19–20 | [Tracking and codecs](#pg-network7) |
+| `foundation` | 21 | [Shared algorithms](#pg-foundation7) |
 
 ### Interpreting verification results
 
-- Independent builds against eight Paper API artifacts each produced 104 classes matching the release JAR byte for byte. 179 JUnit tests passed across 26 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
+- Independent builds against eight Paper API artifacts each produced 106 classes matching the release JAR byte for byte. 239 JUnit tests passed across 33 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
 - JDK 25 loaded the actual Core and each build’s Paper classes, then resolved declared methods for the target classes. Build A also passed on Java 21. Linked class totals matched every row, with zero transformation errors and zero missing dependencies.
-- Dependency resolution on E–H also loaded `net.minecraft.world.level.levelgen.feature.Feature`. Its bytes differed from the fingerprint for earlier builds. Core left the original class intact. This class falls outside the target lists for E–H, accounting for one extra skip per row.
+- A–C load an extra `Vec2` without the later `hashCode` method. E–H load a `Feature` variant without the earlier loop. These dependencies fall outside each target list and keep their original bytes. D has no extra skip.
 - A and H each ran a baseline JVM and a JVM with Core. Per build, `GeometryProbe` checked 100,000 geometry inputs. `CodecProbe` covered 600,022 integer encodings, 513 fixed-width bit sets, 320 packed arrays and eight palette translations of 4,096 entries each. Output digests matched within each build for both probes. See [collision](#pg-collision) and [codecs](#pg-networkio) for replay instructions.
+- A and H also ran `FoundationProbe`, `ProbeWorld`, `MobProbe` and `NetworkProbe` with and without the 7.0 agent. Some fixtures simulate state in memory. See [measurements](#pg-performance).
 - These checks did not start the Paper main process or simulate multiplayer load. B–G received linkage checks. The two sample comparisons above cover only A and H.
 
 ### Checking a deployment and rolling back
@@ -674,11 +1089,42 @@ Unlisted historical and future builds require separate checks. Folia is unsuppor
 
 ## Performance experiments
 
+**Scope**　F07 / F09 are conditional paths excluded from the 51. See the [catalog](wiki/en/directions.md) for caller and input limitations.
+
 The results distinguish isolated calls using real Paper classes from simulated scheduling and live deployment. No multiplayer load test ran. Results apply to the stated local JVM and inputs.
 
-### Isolated timings with real Paper methods
+### Measurements for 7.0
 
-Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB heap. Three fresh JVMs per condition in baseline, Core, Core, baseline, baseline, Core order. Each process warms up eight batches and takes the median of eleven measured batches. The table reports the median of those three process medians. Checksums matched throughout. Raw samples are in `evidence/core/*.cost`.
+Real implementation classes from Paper 26.4.1 #90 beta, JDK 25.0.5.1, 384 MiB fixed heap. Six fresh JVMs in baseline, Core, Core, baseline, baseline, Core order. Each process warmed up for eight batches, then measured eleven. Each cell reports the median of the three process medians. Per-row checksums matched across all six runs. Raw samples are in `evidence/core/*.cost` and inputs in `verify/MethodCosts.java`.
+
+| Workload | Operations per batch | Baseline ns/op | Core ns/op |
+|---|---|---|---|
+| F01 Traverse one cuboid | 3,000 | 1,293.67 | 755.10 |
+| F07 Count lines | 80,000 | 236.82 | 45.60 |
+| F09 Fill and clear 1,024 dynamic entries | 700 | 127,091.00 | 1,547.29 |
+| 8 weights, control | 120,000 | 6.93 | 3.79 |
+| 16 weights, control | 120,000 | 9.45 | 5.91 |
+| F14 Pick from 256 weights | 120,000 | 38.71 | 33.68 |
+
+- F01 visits (−2, 2, 3) through (X, 8, 10), varying X from 5 to 15. F07 mixes CRLF, LF and a Unicode line separator.
+- F09 inserts the same object reference repeatedly, then clears the list. This emphasizes repeated front removal. Fixed-size chests take a different path.
+- F14 draws reproducible tickets from prebuilt equal-weight tables. Construction is excluded. Binary search starts at 128 entries. The 8- and 16-entry controls still use linear search. Timing differences there cannot be attributed to binary search. Small inputs, JIT and scheduling may affect measurements.
+- [Neighbor ordering](#pg-mob7) reduced distance calls from 7,162 to 500 on a fixed synthetic input of 500 candidates. [Pregeneration](wiki/en/features.md) at center (0, 0) with square radius 128 covers 66,049 targets and stores just 513 individual edge positions plus a directory and shared table. Order, checkpoints and target count are unchanged.
+- No server ran for these measurements. Player latency, TPS and MSPT are unmeasured. See [build and verification](#pg-build) for the scope of endpoint comparisons and synthetic tests.
+
+#### Replaying the 7.0 timing run
+
+Run in a built source tree. Set `PAPER_CP` to the implementation classes, API and dependencies of the same build. This example uses Bash. Use semicolons for classpath separators on Windows. Compare checksums before timings, using multiple fresh processes.
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/probe verify/MethodCosts.java
+java -Xms384m -Xmx384m -cp "build/probe:$PAPER_CP" MethodCosts
+java -Xms384m -Xmx384m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" MethodCosts
+~~~
+
+### 6.0 archive · Isolated timings with real Paper methods
+
+Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB heap. Three fresh JVMs per condition in baseline, Core, Core, baseline, baseline, Core order. Each process warms up eight batches and takes the median of eleven measured batches. The table reports the median of those three process medians. Checksums matched throughout. Raw samples are in `evidence/core/6.0.0/*.cost`.
 
 | Input | Paper ns/op | Core ns/op |
 |---|---|---|
@@ -706,7 +1152,7 @@ Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB h
 | [Selection](wiki/en/chunks.md) | Radius 8 contains 289 square targets, 197 inside the circle and 148 excluding radius 4 | Disk latency and dependent chunks |
 | [Packets and sections](#pg-networkio) | Before and after SHA-256 matched within each endpoint build | Real logins, protocol plugins, Anti-Xray and throughput |
 
-### Allocations in real classes
+### 6.0 archive · Allocations in real classes
 
 Paper 26.4.1 #90 beta runtime classes, JDK 25.0.5.1, separate process per condition, 256 MiB initial and maximum heap, default JIT. The test builds 4,096 inputs from seed 12052026 and warms up with 12 rounds of 250,000 calls. Each of seven measured rounds invokes hashCode 1,000,000 times. The table reports median current-thread allocation. An accumulated hash is published to a volatile field and compared.
 
@@ -724,10 +1170,10 @@ The source file `verify/Workload.java` needs the corresponding runtime classes a
 ~~~sh
 javac -proc:none -cp "$PAPER_CP" -d build/probe verify/Workload.java
 java -Xms256m -Xmx256m -cp "build/probe:$PAPER_CP" Workload color
-java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
+java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
 ~~~
 
-Repeat both java commands with `vec` in place of `color`. Check equal hashes and transformations of 0 before and at least 1 after. The test stops if ThreadMXBean allocation counters are unsupported. See `evidence/core/*.perf` for all seven readings.
+Repeat both java commands with `vec` in place of `color`. Check equal hashes and transformations of 0 before and at least 1 after. The test stops if ThreadMXBean allocation counters are unsupported. See `evidence/core/6.0.0/*.perf` for all seven readings.
 
 ### Semantics and scheduling
 
@@ -749,11 +1195,24 @@ Repeat both java commands with `vec` in place of `color`. Check equal hashes and
 
 ## Server optimization research and trade-offs
 
-The 6.0 research index `research.tsv` lists 43 text snapshots across 12 projects, including commit, path, link and SHA-256. The 5.0 selection of 40 files across seven projects is in `research-v5.tsv`. Repositories can overlap. The reviewed third-party optimizers were studied as text only. Public descriptions of four commercial products do not establish how their private code works.
-
 Source links pin commits and line ranges. Other branches or Paper builds may already include similar changes. No fork or mod installation is required. The review used public static files and product descriptions. No third-party plugin was run or paid binary inspected for this review.
 
-### What the new source review changed
+### Code choices in 7.0
+
+The new `research.tsv` records 30 pinned text files across six projects. The implementation was checked against local Paper classes. Commercial references remain limited to public information.
+
+| Review | Adopted approach | Behavioral boundary |
+|---|---|---|
+| Leaf, Lithium and Moonrise entity paths | [Ranking, heap cleanup and bit sets](#pg-mob7) | Preserve tie order and collision shapes |
+| C2ME, Moonrise and Lithium terrain | [Corner prefixes, sky light words and histograms](#pg-world7) | No third-party native code or changes to seeds and random calls |
+| Paper, Leaf and Velocity data paths | [View differences, buffers and tags](#pg-network7) | Compare callback order and full output bytes |
+| Lithium, Leaf and Paper collections, maps and ticks | [Local algorithms](#pg-foundation7) | Keep the queue and isolate viewer-specific pixels |
+
+Previous work follows and is excluded from new feature totals.
+
+### Source review for 6.0
+
+The 6.0 research index `research-v6.tsv` lists 43 text snapshots across 12 projects, including commit, path, link and SHA-256. The 5.0 selection of 40 files across seven projects is in `research-v5.tsv`. Repositories can overlap. The reviewed third-party optimizers were studied as text only. Public descriptions of four commercial products do not establish how their private code works.
 
 | Projects | Cost explored | Decision |
 |---|---|---|
@@ -890,12 +1349,13 @@ Use the PulseGuard directory in the source archive as the project root. Requirem
 ~~~sh
 gradle clean test jar coreClasses
 python verify/pack_core.py
-python verify/check.py --jar build/libs/PulseGuard-6.0.0.jar
+python verify/check.py --jar build/libs/PulseGuard-7.0.0.jar
 python verify/build_wiki.py wiki Wiki.html
 python verify/build_readme.py wiki .
+python verify/check_directions.py
 ~~~
 
-- `build/libs/PulseGuard-6.0.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-6.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
+- `build/libs/PulseGuard-7.0.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-7.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
 - `verify/check.py` verifies pinned API and compilation dependencies and compares the plugin class by class. It does not check running worlds. Different compiler or dependency versions can affect fingerprints.
 - `verify/build_wiki.py` turns paired Markdown files into one bilingual HTML file. Keep matching file names, heading levels and order across translations. Page order comes from `wiki/order.txt`.
 
@@ -921,14 +1381,36 @@ Set `PAPER_CP` to a matching Paper implementation, API and runtime dependency cl
 probe_dir=$(mktemp -d)
 javac -proc:none --release 21 -cp "$PAPER_CP" -d "$probe_dir" verify/CodecProbe.java verify/TestPaths.java
 java -Xverify:all -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/plain.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/core.bin"
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/core.bin"
 cmp "$probe_dir/plain.bin" "$probe_dir/core.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" TestPaths
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" TestPaths
 ~~~
 
-`CodecProbe` should move from `packet=0 chunk=0` to `packet=4 chunk=2`. `TestPaths` should show 12 checks and one path transformation. Run it again without the agent as well. See [geometry checks](#pg-collision) for `GeometryProbe` and [timing and allocation](#pg-performance) for `Costs` and `Workload`. On Windows run `verify/hopperwire/Compare.ps1 -PaperClasspath $env:PAPER_CP -CoreJar build/libs/PulseGuard-Core-6.0.0.jar`. Separate JVMs compare digests using in-memory blocks and containers without a world.
+`CodecProbe` should move from `packet=0 chunk=0` to `packet=4 chunk=2`. `TestPaths` should show 12 checks and one path transformation. Run it again without the agent as well. See [geometry checks](#pg-collision) for `GeometryProbe` and [timing and allocation](#pg-performance) for `Costs` and `Workload`. On Windows run `verify/hopperwire/Compare.ps1 -PaperClasspath $env:PAPER_CP -CoreJar build/libs/PulseGuard-Core-7.0.0.jar`. Separate JVMs compare digests using in-memory blocks and containers without a world.
 
-In `evidence/core` see `.check` for linkage, `.probe` for binary comparisons, `.paths` for node checks, `.cost` for timings and `hopperwire.txt` for the inventory and dust fixtures. These programs run separately from the plugin.
+In `evidence/core` see `.check` for linkage, `.probe` for binary comparisons, `.paths` for node checks, `.cost` for timings and `*-hopper.compare` for the inventory and dust fixtures. These programs run separately from the plugin.
+
+### Auditing the 51 entries
+
+`verify/check_directions.py` checks 51 unique IDs in both Wiki languages and READMEs, deduplicates the inspected sites by ID and checks JVM linkage counts per build. Plugin tests cover P01–P03, P05 and P06 through merge order, pregeneration coordinates and resume points, cancellation and slot reuse, decorations and player rotation. The script verifies consistency of recorded evidence. Repeating bytecode checks requires matching server classes.
+
+| Program | Isolated runtime class comparisons |
+|---|---|
+| `MobProbe` | 101,365 cases at each endpoint. See [entities](#pg-mob7) for inputs and mocked world state |
+| `ProbeWorld` | 12 groups including 80,000 biome coordinates. W12 is absent on the old endpoint. See [world](#pg-world7) |
+| `NetworkProbe` | 2,048 views, 195 ASCII cases, 131,072 enum cases and 512 NBT groups per endpoint. Another 65,536 rectangles on the newer one. See [network](#pg-network7) |
+| `FoundationProbe` | 945 cuboids, 150,000 numeric and color inputs, 10,000 text cases, 5,000 queue cases and 5,806 weighted tickets, among others. Map pixels use synthetic tests. See [foundations](#pg-foundation7) |
+
+Check the transformation counters as well as the matching outputs in `evidence/core/*-MobProbe.compare`, `*-ProbeWorld.compare` and `*.probe`. These checks did not start the Paper main loop. See [measurements](#pg-performance) for `MethodCosts` parameters, warmup and raw samples.
+
+#### Static caller inspection
+
+Use the project's ASM 9.9.1 dependency. In Bash set `ASM_JAR` to the ASM core library, `PAPER_IMPL` to the verified implementation JAR and `API_ID` to the api field in `evidence/core/release-report.json`. The program only parses bytes. Counts group overloads by name and may include interface dispatch that never executes. Reflection and external plugin calls are absent.
+
+~~~sh
+javac -proc:none --release 21 -cp "$ASM_JAR" -d build/probe verify/Callers.java
+java -cp "build/probe:$ASM_JAR" Callers "$PAPER_IMPL" "evidence/core/$API_ID.txt"
+~~~
 
 [Contents](#pg-toc) · [Read this page](wiki/en/build.md)
 

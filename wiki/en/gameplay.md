@@ -3,6 +3,8 @@
 
 A fresh `settings.yml` uses `mode: adaptive` with the gameplay controls below disabled. Each feature has its own switch. Review the [configuration](config.md) after upgrades because migration can carry earlier settings forward. Servers that rely on vanilla output and timing can leave these controls off and use [Core](core.md), [chunk tools](chunks.md) and [travel preparation](travel.md) independently.
 
+P01 uses a 64-bit set of open drop positions per event. Full and consumed stacks leave future searches. Hashes only select candidate materials. The similarity and original-item checks still apply. Ninety 64-stack comparisons covered the high bit, mixed materials, ineligible items, 16 and 64 caps and identity of retained objects.
+
 ## Try a change safely
 
 1. On a copy of the world, change one feature at a time. Set `mode` to `observe` in the file, enable the feature and run `/pulse reload`. Add case-sensitive world names to `excluded-worlds` as needed.
@@ -35,6 +37,8 @@ After warmup, if at least 8 of the latest 20 ticks reach 125 ms, burst protectio
 A score of 2 or 3 adds one chunk of reduction. A score of 4 adds two. This can happen while the global band is NORMAL. Simulation distance affects active entities and farms. The suggested reduction in `/pulse chunks` only applies when its controls are enabled. PulseGuard relinquishes settings changed by another owner. Check `/pulse worlds` for conflicts. Pending world restorations are retried every 1,200 ticks while the world stays loaded.
 
 ## Player network
+
+**P06 Queue rotation and reads**　Runs with `network.enabled`. Rotate existing nodes via Java 21 sequenced views and `putLast`. Moving players skip idle and ping reads. Idle or normal-load cases skip ping reads. Reuse the client distance within one adjustment. On 4,096 fixed inputs, decisions and strike counts matched. Ping reads fell from 4,096 to 1,110 and idle reads from 4,096 to 3,318. These figures count API reads.
 
 With `network.enabled` on, the plugin checks up to 12 players every 5 ticks. The same player is checked at least 60 ticks apart. Each reduction is at most 2 chunks. Only outbound chunk distance changes. The player's simulation and loading radii remain unchanged.
 

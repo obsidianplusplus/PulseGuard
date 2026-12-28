@@ -1,20 +1,20 @@
 # Core 逐方法改写清单
 [简体中文](../zh-CN/sites.md) · [English](../en/sites.md)
 
-PulseGuard Core 6.0.0 在每个核对过的构建上新增七组共 16 处改写。下表按 Paper 构建分开统计。一次代码替换计一个位置，同一算法可能用于多个位置。位置数无法反映执行频率、功能数量或省下的时间。
+本页是发布 JAR 的逐方法审计记录。功能请看[按机制归类的清单](directions.md)。同一算法出现在多个方法或多个构建时仍共用一个编号。通用位置和 6.0 七组改动计入既有位置。
 
 ## 先确定构建
 
-| 编号 | Paper 构建 | 目标类 | 通用位置 | 七组位置 | 合计 | 额外跳过类 |
+| 编号 | Paper 构建 | 目标类 | 既有位置 | 本次位置 | 全部位置 | 额外跳过类 |
 |---|---|---|---|---|---|---|
-| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 100 | 104 | 16 | 120 | 0 |
-| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 100 | 104 | 16 | 120 | 0 |
-| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 100 | 104 | 16 | 120 | 0 |
-| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 101 | 105 | 16 | 121 | 0 |
-| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 102 | 107 | 16 | 123 | 1 |
-| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 103 | 110 | 16 | 126 | 1 |
-| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 103 | 110 | 16 | 126 | 1 |
-| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 103 | 110 | 16 | 126 | 1 |
+| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 139 | 120 | 65 | 185 | 1 |
+| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 139 | 120 | 65 | 185 | 1 |
+| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 139 | 120 | 65 | 185 | 1 |
+| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 140 | 121 | 65 | 186 | 0 |
+| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 142 | 123 | 66 | 189 | 1 |
+| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 143 | 126 | 67 | 193 | 1 |
+| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 143 | 126 | 67 | 193 | 1 |
+| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 143 | 126 | 67 | 193 | 1 |
 
 构建链接指向 Paper 元数据。先找到完整版本和构建号，再按编号在下方查找。`A–H` 表示包含两端的八个构建。类名省略了 `net.minecraft.` 前缀。相同类、方法和目标的重复记录合并在一行，最后一列是单个构建内的替换次数。`writeOld` 和 `writeSlow` 等跨版改名分别列出。
 
@@ -265,3 +265,96 @@ PulseGuard Core 6.0.0 在每个核对过的构建上新增七组共 16 处改写
 | `world.item.enchantment.Enchantment.matchingSlot` | `Stream.anyMatch` | A–H | 1 |
 
 源码包 `evidence/core` 中保留了带完整包名的逐构建记录。核对时按上表所列构建号选择对应文件。
+
+## 7.0 · mob
+
+[专题与测试](mob7.md)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `world.entity.ai.sensing.Sensing.<init>` | `M01.sightCapacity` | A–H | 1 |
+| `world.entity.ai.sensing.NearestLivingEntitySensor.doTick` | `M02.stableRanking` | A–H | 1 |
+| `world.entity.ai.attributes.AttributeInstance.calculateValue` | `M03.unmodified` | A–H | 1 |
+| `world.level.pathfinder.PathFinder.findPath` | `M04.pathOrdering` | A–H | 1 |
+| `world.level.pathfinder.BinaryHeap.clear` | `M05.releaseHeap` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.checkNeighbourBlocks` | `M06.hazardTable` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.hasCollisions` | `M07.collisionFunction` | A–H | 1 |
+| `world.phys.shapes.BitSetDiscreteVoxelShape.withFilledBounds` | `M08.voxelRanges` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.firstFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.lastFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.Vec3.projectedOn` | `M10.scalarProjection` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.isFullContainer` | `M11.linearSlots` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.entityInside` | `M12.intakeOverlap` | A–H | 1 |
+| `world.entity.item.ItemEntity.areMergable` | `M13.itemPrefilter` | A–H | 1 |
+
+## 7.0 · world
+
+[专题与测试](world7.md)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `world.level.biome.BiomeManager.getBiome` | `W01.cornerPrefix` | A–H | 1 |
+| `world.level.biome.Climate$RTree$Node.distance` | `W02.sevenAxes` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.fill` | `W03.replicatedLightFill` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.getHighestLowestSourceY` | `W04.packedLightMaximum` | A–H | 1 |
+| `world.level.chunk.LevelChunkSection.setBlockState` | `W05.identicalSectionWrite` | A–H | 1 |
+| `world.level.chunk.PalettedContainer.count` | `W06.paletteHistogram` | A–H | 1 |
+| `world.level.material.FlowingFluid$SpreadContext.isHole` | `W07.fluidHoleBits` | A–H | 1 |
+| `world.level.block.state.StateHolder.cycle` | `W08.propertySuccessor` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.isInsidePiece` | `W09.pieceMembership` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.calculateBoundingBox` | `W10.pieceEnvelope` | A–H | 1 |
+| `world.level.levelgen.structure.templatesystem.StructureTemplate$Palette.blocks` | `W11.templateHit` | A–H | 1 |
+| `world.level.levelgen.Heightmap.primeHeightmaps` | `W12.heightmapMask` | E–H | 1 |
+
+## 7.0 · network
+
+[专题与测试](network7.md)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `server.level.ChunkTrackingView.difference` | `N01.columns` | A–H | 1 |
+| `server.level.ChunkTrackingView.containsChunkAround` | `N02.nearest` | F–H | 1 |
+| `network.Utf8String.write` | `N03.ascii` | A–H | 1 |
+| `network.FriendlyByteBuf.writeEnumSet` | `N04.enumMask` | A–H | 1 |
+| `nbt.CompoundTag.sizeInBytes` | `N05.entryCursor` | A–H | 1 |
+| `nbt.CompoundTag.write` | `N05.entryCursor` | A–H | 1 |
+| `nbt.ListTag.copy` | `N06.bulkScalarCopy` | A–H | 1 |
+| `nbt.CompoundTag.getCompoundOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.CompoundTag.getListOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.StringTagVisitor.handleKeyEscape` | `N08.keyGrammar` | A–H | 1 |
+| `nbt.StringTag.quoteAndEscape` | `N09.directQuote` | A–H | 1 |
+| `nbt.StringTagVisitor.visitString` | `N09.directQuote` | A–H | 1 |
+| `nbt.NbtOps.createByteList` | `N10.absoluteRead` | A–H | 1 |
+| `resources.Identifier.toString` | `N11.identifierText` | A–H | 1 |
+| `resources.Identifier.toLanguageKey` | `N12.fusedKey` | A–H | 2 |
+| `nbt.ListTag.write` | `N13.inlineWrapper` | A–H | 1 |
+| `nbt.ByteArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.IntArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.LongArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+
+## 7.0 · foundation
+
+[专题与测试](foundation7.md)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `core.Cursor3D.advance` | `F01-carry` | A–H | 1 |
+| `core.SectionPos.blockToSection` | `F02-packedSection` | A–H | 1 |
+| `util.Mth.wrapDegrees` | `F03-degreeRange` | A–H | 2 |
+| `util.Mth.ceillog2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.log2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.smallestEncompassingPowerOfTwo` | `F04-bitLength` | A–H | 1 |
+| `util.ARGB.average` | `F05-colorAverage` | A–H | 1 |
+| `util.StringUtil.stripColor` | `F06-formatMarker` | A–H | 1 |
+| `util.StringUtil.endsWithNewLine` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.lineCount` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.filterText` | `F08-cleanRuns` | A–H | 1 |
+| `core.NonNullList.clear` | `F09-linearClear` | A–H | 1 |
+| `util.ArrayListDeque.copyCount` | `F10-ringSegments` | A–H | 1 |
+| `util.ArrayListDeque.getIndex` | `F10-ringSegments` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.hasScheduledTick` | `F11-emptyTickIndex` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.pack` | `F12-tinyTickSave` | A–H | 1 |
+| `world.level.saveddata.maps.MapItemSavedData$HoldingPlayer.createPatch` | `F13-pixelRows` | A–H | 1 |
+| `util.random.WeightedList$Compact.get` | `F14-prefixWeights` | A–H | 1 |
+| `util.ClassInstanceMultiMap.add` | `F15-baseBucket` | A–H | 1 |
+| `util.ClassInstanceMultiMap.remove` | `F15-baseBucket` | A–H | 1 |

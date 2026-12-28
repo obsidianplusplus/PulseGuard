@@ -290,7 +290,7 @@ public class PulseGuard extends JavaPlugin implements Listener {
             case "travel" -> broker.command(sender,args);
             case "engine" -> {
                 sender.sendMessage("原生选项由离线工具单独配置，插件不会自行写服务器配置。停服后在服务器根目录运行");
-                sender.sendMessage("java -jar plugins/PulseGuard-6.0.0.jar plan");
+                sender.sendMessage("java -jar plugins/PulseGuard-7.0.0.jar plan");
                 sender.sendMessage("区块生成状态查询 "+(GenerationProbe.available()?"已支持":"本版 API 不支持，使用已加载检查和异步生成"));
             }
             case "report" -> report(sender);

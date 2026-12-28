@@ -1,2 +1,2 @@
-[PulseGuard Core 6.0.0] Startup checks enabled for 113 class names. See /pulse core.
-classes=100 loops=36 guards=28 planes=32 scalar=5 streams=3 ai=2 path=1 collision=3 hopper=2 wire=2 chunk=2 packet=4 skip=0 errors=0 linked=100 unavailable=0
+[PulseGuard Core 7.0.0] Startup checks enabled for 153 class names. See /pulse core.
+classes=139 loops=36 guards=28 planes=32 scalar=5 streams=3 ai=2 path=1 collision=3 hopper=2 wire=2 chunk=2 packet=4 foundation=21 world=11 mob=14 network=19 skip=1 errors=0 lastSkip=net/minecraft/world/phys/Vec2 linked=139 unavailable=0

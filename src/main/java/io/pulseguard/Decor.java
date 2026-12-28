@@ -23,7 +23,37 @@ final class Decor {
     enum Action { PREVIEW, FREEZE, THAW }
     enum Result { SKIP, ELIGIBLE, OWNED, FROZEN, THAWED, RELEASED, CONFLICT, FAILED }
 
-    private static boolean eligible(ArmorStand stand) {
+    // Paper's Entity.isInBubbleColumn() reads the block at the floored position.
+    // One synchronous command, one loaded chunk. Neither writing the owner key
+    // nor toggling canTick changes blocks. Never cache any entity-specific state.
+    static final class BubbleCache {
+        private final World world;
+        private final int chunkX, chunkZ;
+        private final long[] positions = new long[32];
+        private final byte[] answers = new byte[32]; // 0 unused, 1 dry, 2 bubble column
+
+        BubbleCache(World world, int chunkX, int chunkZ) {
+            this.world = world;
+            this.chunkX = chunkX;
+            this.chunkZ = chunkZ;
+        }
+
+        boolean contains(ArmorStand stand) {
+            if (stand.getWorld() != world) return stand.isInBubbleColumn();
+            int x = Location.locToBlock(stand.getX()), z = Location.locToBlock(stand.getZ());
+            if ((x >> 4) != chunkX || (z >> 4) != chunkZ) return stand.isInBubbleColumn();
+            int y = Location.locToBlock(stand.getY());
+            long key = ((long) y << 8) | ((x & 15) << 4) | (z & 15);
+            int slot = (x * 11 + y * 17 + z) & (positions.length - 1);
+            if (answers[slot] != 0 && positions[slot] == key) return answers[slot] == 2;
+            boolean bubble = stand.isInBubbleColumn();
+            positions[slot] = key;
+            answers[slot] = (byte) (bubble ? 2 : 1);
+            return bubble;
+        }
+    }
+
+    private static boolean eligible(ArmorStand stand, BubbleCache bubbles) {
         return stand.getScoreboardTags().contains(TAG)
                 && stand.canTick() && stand.isValid() && !stand.isDead() && stand.isPersistent()
                 && stand.isMarker() && stand.isInvulnerable() && !stand.hasGravity()
@@ -32,12 +62,16 @@ final class Decor {
                 && stand.getVelocity().lengthSquared() == 0.0 && stand.getFallDistance() == 0.0f
                 && stand.getFireTicks() <= 0 && stand.getVisualFire() != TriState.TRUE
                 && stand.getFreezeTicks() == 0 && !stand.isInWater()
-                && !stand.isInLava() && !stand.isInBubbleColumn()
+                && !stand.isInLava() && !(bubbles == null ? stand.isInBubbleColumn() : bubbles.contains(stand))
                 && stand.getActivePotionEffects().isEmpty();
     }
 
     // A copied entity with another UUID must never inherit a previous owner's thaw permission.
     static Result apply(ArmorStand stand, Action action) {
+        return apply(stand, action, null);
+    }
+
+    static Result apply(ArmorStand stand, Action action, BubbleCache bubbles) {
         PersistentDataContainer data = stand.getPersistentDataContainer();
         if (data.has(OWNER)) {
             if (!data.has(OWNER, PersistentDataType.STRING)
@@ -51,7 +85,7 @@ final class Decor {
             data.remove(OWNER);
             return ticking ? Result.RELEASED : Result.THAWED;
         }
-        if (action == Action.THAW || !eligible(stand)) return Result.SKIP;
+        if (action == Action.THAW || !eligible(stand, bubbles)) return Result.SKIP;
         if (action == Action.PREVIEW) return Result.ELIGIBLE;
 
         // Write recovery data first. On setter failure only forget ownership if ticking is confirmed.
@@ -97,11 +131,12 @@ final class Decor {
             return;
         }
         int total = 0, eligible = 0, owned = 0, frozen = 0, thawed = 0, released = 0, conflicts = 0, failed = 0;
+        BubbleCache bubbles = action == Action.THAW ? null : new BubbleCache(world, x, z);
         for (Entity entity : chunk.getEntities()) {
             if (!(entity instanceof ArmorStand stand)) continue;
             total++;
             try {
-                switch (apply(stand, action)) {
+                switch (apply(stand, action, bubbles)) {
                     case ELIGIBLE -> eligible++;
                     case OWNED -> owned++;
                     case FROZEN -> frozen++;
@@ -113,6 +148,7 @@ final class Decor {
                 }
             } catch (RuntimeException ex) {
                 failed++;
+                bubbles = null; // Fall back to individual reads after an unexpected failure.
             }
         }
         String summary = switch (action) {

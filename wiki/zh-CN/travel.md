@@ -3,6 +3,8 @@
 
 几位管理员同时前往同一处已生成的据点时，PulseGuard 会合并尚未完成的目标区块读取。其他插件也可以接入这个接口。它只处理明确提交的请求，原版 `/tp`、其他插件已有的传送和[预生成](chunks.md)各自照常运行。
 
+P03 在第 65 个调用者尝试加入时先移除已完成或取消的等待者。只剩已取消的调用者时，保留在途读取供后来者加入。完成或超时后如仍无人等待，就不再读取世界、区块和边界状态。原有 64 个有效等待者的上限保持不变。
+
 ## 传送到已有地点
 
 需要 `pulseguard.admin` 权限，由玩家本人在游戏中执行。下面的示例将自己的脚部放在 Y 为 90 的方块中心。请替换为事先核对过的目标。
@@ -38,7 +40,7 @@
 
 ### 声明依赖
 
-把 PulseGuard JAR 作为仅编译依赖，例如在调用方 Gradle 工程的 `dependencies` 中加入 `compileOnly files('libs/PulseGuard-6.0.0.jar')`。运行时让服务端加载独立的 PulseGuard 插件，避免把它的类打入调用方 JAR。调用方的 `plugin.yml` 声明加载顺序。
+把 PulseGuard JAR 作为仅编译依赖，例如在调用方 Gradle 工程的 `dependencies` 中加入 `compileOnly files('libs/PulseGuard-7.0.0.jar')`。运行时让服务端加载独立的 PulseGuard 插件，避免把它的类打入调用方 JAR。调用方的 `plugin.yml` 声明加载顺序。
 
 ```yaml
 depend: [PulseGuard]

@@ -3,15 +3,17 @@
 
 Core is an optional startup component. It uses the [JVM class transformation API](https://docs.oracle.com/en/java/javase/21/docs/api/java.instrument/java/lang/instrument/ClassFileTransformer.html) to modify selected class bytes in memory at first load. Paper files, saves and game assets stay intact. Test on a staging copy with your normal plugin set.
 
+Four groups are new in 7.0. Check the [catalog](directions.md) when isolating a subsystem. Earlier item sensing belongs to `ai`, full neighbor ranking to `mob`. Use `-Dpulseguard.core.disable=ai,mob` to isolate both. Earlier integer encoding uses `packet`, new tracking differences use `network`. The groups are independent.
+
 ## Install and roll back
 
-1. Stop the server. Place `PulseGuard-Core-6.0.0.jar` next to the Paper JAR in the server root. Keep the plugin in `plugins/`.
+1. Stop the server. Place `PulseGuard-Core-7.0.0.jar` next to the Paper JAR in the server root. Keep the plugin in `plugins/`.
 2. Add the agent argument before `-jar` in the existing Java command. Keep the existing memory, GC and launch options. Replace `paper.jar` with the server file name.
-3. Look for `[PulseGuard Core 6.0.0]` in the startup log and run `/pulse core` in game. If your host restricts JVM arguments, use the plugin alone.
+3. Look for `[PulseGuard Core 7.0.0]` in the startup log and run `/pulse core` in game. If your host restricts JVM arguments, use the plugin alone.
 4. To roll back, stop Paper, remove the `-javaagent` option and restart. Remove the option before moving the file or the JVM may fail to start. Reloading the plugin cannot undo class changes.
 
 ~~~sh
-java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 ## Exclude a group at startup
@@ -19,7 +21,7 @@ java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
 With Core installed, all matching groups participate by default. Keep a single `settings.yml`. For an isolation run, change the JVM arguments and replay the same machine and inputs. This example excludes hoppers and redstone.
 
 ~~~sh
-java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | Group | Use when checking |
@@ -31,6 +33,10 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar 
 | `wire` | [Conduction and dust connections](hopperwire.md) |
 | `chunk` | [Section unpacking and palette translation](networkio.md). Plugin pregeneration remains available |
 | `packet` | [Variable-length numbers and fixed bitsets](networkio.md). Offline compression settings remain unchanged |
+| `mob` | [Neighbors, attributes, collisions, paths and hoppers](mob7.md) |
+| `world` | [Terrain, sky light, sections, fluids and structures](world7.md) |
+| `network` | [Tracking, packets, NBT and identifiers](network7.md), independent of `network.enabled` |
+| `foundation` | [Spatial, text, inventory, ticks, maps and weights](foundation7.md) |
 
 Use comma-separated, case-insensitive names. Each matching class stays entirely original, including other transformations in that class. This avoids emitting an unchecked combination. `/pulse core` distinguishes opt-outs from mismatched fingerprints. Unknown names prevent Core registration for that startup. The plugin works independently. Remove the property and restart to restore the groups. `/pulse reload` cannot change loaded classes.
 

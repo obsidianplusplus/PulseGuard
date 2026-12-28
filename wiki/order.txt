@@ -1,7 +1,12 @@
 home
+directions
 features
 fieldguide
 core
+mob7
+world7
+network7
+foundation7
 brainpaths
 collision
 hopperwire

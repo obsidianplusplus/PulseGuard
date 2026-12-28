@@ -1,0 +1,7 @@
+26.4.1.build.90-beta NetworkProbe BASE = CORE SHA256 250D253571967B175A6E2143DAA9A8B6E58D2D2F8ACA28A7907A45DBEB3A8CE3
+[PulseGuard Core 7.0.0] Startup checks enabled for 153 class names. See /pulse core.
+Malformed value leaves destination unchanged PASS
+view differences=2048 rectangles=65536
+utf8=195 enum masks=131072
+compound, strings, arrays, byte buffers, keys=512
+transformed=true agentSites=20

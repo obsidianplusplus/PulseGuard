@@ -246,52 +246,66 @@ final class DropGuard implements Listener {
             incompatible++;
             return;
         }
+        // There are at most 64 positions per event. A bucket collision only causes a
+        // type comparison. The lowest set bit is always the earliest remaining donor target.
         int removed=0;
-        boolean[] gone=new boolean[n];
-        for (int i=1;i<n;i++) {
+        long gone=0, open=0;
+        long[] buckets=n>=8?new long[16]:null;
+        for (int i=0;i<n;i++) {
             if (amounts[i]==0) continue;
+            Material type=stacks[i].getType();
+            int bucket=buckets==null?0:System.identityHashCode(type)&15;
+            long candidatesMask=buckets==null?open:open & buckets[bucket];
+            long credited=0;
             int left=amounts[i];
-            int end=0;
-            for (;end<i && left>0;end++) {
-                ItemStack target=stacks[end];
-                allocation[end]=0;
-                if (amounts[end]==0 || target.getType()!=stacks[i].getType()) continue;
-                int space=target.getMaxStackSize()-amounts[end];
-                if (space<=0 || !target.isSimilar(stacks[i])) continue;
-                allocation[end]=Math.min(space,left);
-                left-=allocation[end];
+            for(long bits=candidatesMask;bits!=0 && left>0;bits&=bits-1) {
+                int k=Long.numberOfTrailingZeros(bits);
+                ItemStack target=stacks[k];
+                if(target.getType()!=type)continue;
+                int space=target.getMaxStackSize()-amounts[k];
+                if(space<=0 || !target.isSimilar(stacks[i]))continue;
+                allocation[k]=Math.min(space,left);
+                left-=allocation[k];
+                credited|=1L<<k;
             }
-            if (left!=0) continue;
+            if(left!=0){
+                open|=1L<<i;
+                if(buckets!=null)buckets[bucket]|=1L<<i;
+                continue;
+            }
             candidates++;
             if (apply && replace==null) {
                 try {
-                    for (int j=0;j<end;j++) if (allocation[j]>0)
-                        write(stacks,entities,j,amounts[j]+allocation[j]);
-                    // Some event lists expose copies. Confirm the credited stacks and the
-                    // donor through the event itself before removing any entry.
-                    for (int j=0,k=0;j<=i;j++) {
-                        if(gone[j]) continue;
-                        if((j<end && allocation[j]>0) || j==i) {
-                            Object obj=list.get(k);
-                            ItemStack current=entities==null?(ItemStack)obj:((Item)obj).getItemStack();
-                            int expected=amounts[j]+(j==i?0:allocation[j]);
-                            if(current.getAmount()!=expected || !current.isSimilar(stacks[j]))
-                                throw new IllegalStateException("Drop change was not retained");
-                        }
-                        k++;
+                    for(long bits=credited;bits!=0;bits&=bits-1){
+                        int k=Long.numberOfTrailingZeros(bits);
+                        write(stacks,entities,k,amounts[k]+allocation[k]);
+                    }
+                    // Rank the surviving position without rescanning untouched entries.
+                    for(long bits=credited|(1L<<i);bits!=0;bits&=bits-1){
+                        int k=Long.numberOfTrailingZeros(bits);
+                        Object obj=list.get(k-Long.bitCount(gone & ((1L<<k)-1)));
+                        ItemStack current=entities==null?(ItemStack)obj:((Item)obj).getItemStack();
+                        int expected=amounts[k]+(k==i?0:allocation[k]);
+                        if(current.getAmount()!=expected || !current.isSimilar(stacks[k]))
+                            throw new IllegalStateException("Drop change was not retained");
                     }
                     list.remove(i-removed);
                 } catch (RuntimeException ex) {
-                    // A fixed-size event list rejects removal; roll back this donor only.
-                    for (int j=0;j<end;j++) if (allocation[j]>0)
-                        write(stacks,entities,j,amounts[j]);
+                    for(long bits=credited;bits!=0;bits&=bits-1){
+                        int k=Long.numberOfTrailingZeros(bits);
+                        write(stacks,entities,k,amounts[k]);
+                    }
                     incompatible++;
                     return;
                 }
                 saved[source.ordinal()]++;
-                gone[i]=true;
+                gone|=1L<<i;
             }
-            for (int j=0;j<end;j++) amounts[j]+=allocation[j];
+            for(long bits=credited;bits!=0;bits&=bits-1){
+                int k=Long.numberOfTrailingZeros(bits);
+                amounts[k]+=allocation[k];
+                if(amounts[k]>=stacks[k].getMaxStackSize())open&=~(1L<<k);
+            }
             amounts[i]=0;
             removed++;
         }

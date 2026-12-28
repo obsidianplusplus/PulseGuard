@@ -3,24 +3,65 @@ package io.pulseguard;
 /** Deterministic region-major traversal. One 32 x 32 Hilbert lookup, clipped at exact task edges. */
 final class RegionWalk {
     private static final int[] ORDER=hilbert();
-    private final int[] offsets;
-    private final int minX,minZ;
+    private final int[] ends;
+    private final short[][] clipped;
+    private final int minRX,minRZ,columns;
+    private int lastTile;
     RegionWalk(Pregenerator.Area a){
-        offsets=new int[a.total()];
-        minX=a.x()-a.radius();minZ=a.z()-a.radius();
-        int maxX=a.x()+a.radius(),maxZ=a.z()+a.radius(),i=0;
-        for(int rz=minZ>>5;rz<=(maxZ>>5);rz++)for(int rx=minX>>5;rx<=(maxX>>5);rx++){
-            for(int code:ORDER){
-                int x=(rx<<5)+(code&31),z=(rz<<5)+(code>>5);
-                if(x>=minX&&x<=maxX&&z>=minZ&&z<=maxZ&&a.includes(x,z))
-                    offsets[i++]=(x-minX)|((z-minZ)<<9);
+        int minX=a.x()-a.radius(),minZ=a.z()-a.radius();
+        int maxX=a.x()+a.radius(),maxZ=a.z()+a.radius();
+        minRX=minX>>5;minRZ=minZ>>5;
+        columns=(maxX>>5)-minRX+1;
+        ends=new int[columns*((maxZ>>5)-minRZ+1)];
+        clipped=new short[ends.length][];
+        int reach=a.radius()*a.radius(),hole=a.inner()<0?-1:a.inner()*a.inner();
+        int end=0;
+        short[] scratch=null;
+        for(int tile=0;tile<ends.length;tile++){
+            int bx=(minRX+tile%columns)<<5,bz=(minRZ+tile/columns)<<5;
+            int nx=Math.max(0,Math.max(bx-a.x(),a.x()-bx-31));
+            int nz=Math.max(0,Math.max(bz-a.z(),a.z()-bz-31));
+            int fx=Math.max(a.x()-bx,bx+31-a.x()),fz=Math.max(a.z()-bz,bz+31-a.z());
+            int near=nx*nx+nz*nz,far=fx*fx+fz*fz;
+            if(a.round() && (near>reach || far<=hole)){
+                ends[tile]=end;
+                continue;
             }
+            if(a.round()?far<=reach && near>hole:fx<=a.radius() && fz<=a.radius()){
+                ends[tile]=end+=1024; // shared complete Hilbert tile
+                continue;
+            }
+            if(scratch==null)scratch=new short[1024];
+            int len=0;
+            for(int code:ORDER){
+                int x=bx+(code&31),z=bz+(code>>5);
+                if(x>=minX&&x<=maxX&&z>=minZ&&z<=maxZ&&a.includes(x,z))scratch[len++]=(short)code;
+            }
+            if(len>0)clipped[tile]=java.util.Arrays.copyOf(scratch,len);
+            ends[tile]=end+=len;
         }
-        if(i!=offsets.length)throw new IllegalStateException("范围计算失败");
+        if(end!=a.total())throw new IllegalStateException("范围计算失败");
+    }
+    int storedPositions(){
+        int n=0;for(short[] a:clipped)if(a!=null)n+=a.length;
+        return n;
     }
     Pregenerator.Point at(int index){
-        int key=offsets[index];
-        return new Pregenerator.Point(minX+(key&511),minZ+(key>>>9));
+        java.util.Objects.checkIndex(index,ends[ends.length-1]);
+        int tile=lastTile;
+        if(index>=ends[tile] || (tile>0&&index<ends[tile-1])){
+            int lo=0,hi=ends.length-1;
+            while(lo<hi){
+                int mid=(lo+hi)>>>1;
+                if(ends[mid]<=index)lo=mid+1;
+                else hi=mid;
+            }
+            tile=lastTile=lo;
+        }
+        int local=index-(tile==0?0:ends[tile-1]);
+        int code=clipped[tile]==null?ORDER[local]:clipped[tile][local];
+        return new Pregenerator.Point(((minRX+tile%columns)<<5)+(code&31),
+                ((minRZ+tile/columns)<<5)+(code>>5));
     }
     private static int[] hilbert(){
         int[] map=new int[1024];

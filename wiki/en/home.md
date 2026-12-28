@@ -1,13 +1,15 @@
 # Getting started
 [简体中文](../zh-CN/home.md) · [English](../en/home.md)
 
-PulseGuard 6.0.0 targets standard Paper servers. The plugin prepares selected terrain, skips complete chunks and shares reads for the same destination. Optional Core optimizes entity decisions, path reconstruction, collisions, hoppers, redstone, section conversion and packet encoding. A fresh install retains gameplay timing.
+PulseGuard 7.0.0 targets standard Paper servers. The plugin prepares selected terrain, skips complete chunks and shares reads for the same destination. Optional Core optimizes entity decisions, path reconstruction, collisions, hoppers, redstone, section conversion and packet encoding. A fresh install retains gameplay timing.
+
+Start with [51 changes in 7.0](directions.md), then see [entities and paths](mob7.md), [terrain and light](world7.md), [tracking and packets](network7.md) or [common methods](foundation7.md). P01–P03, P05 and P06 run in the plugin. Another 46 changes require [Core](core.md).
 
 Start with the [feature catalog](features.md) or [twelve practical cases](fieldguide.md). Find [commands and permissions](commands.md), [all 98 settings](settings.md) and [every Core site](sites.md). Check the [release notes](changelog.md) before upgrading.
 
 ## First launch
 
-1. Back up worlds and configuration, stop the server and remove older PulseGuard JARs. Put only `PulseGuard-6.0.0.jar` in `plugins/`. Keep Core outside this directory.
+1. Back up worlds and configuration, stop the server and remove older PulseGuard JARs. Put only `PulseGuard-7.0.0.jar` in `plugins/`. Keep Core outside this directory.
 2. Start Paper as usual. Run `/pulse status` or open `/pulse panel` in game. Fresh defaults preserve distances, simulation, spawning, redstone, hoppers and items.
 3. After an upgrade, review `plugins/PulseGuard/settings.yml`. Existing installations retain their effective settings. See [Configuration and migration](config.md).
 4. To reduce temporary objects in server code, follow the [Core instructions](core.md) on a staging server and add the JVM startup option. The plugin never installs Core automatically.

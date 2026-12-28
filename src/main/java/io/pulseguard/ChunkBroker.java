@@ -60,7 +60,10 @@ public final class ChunkBroker {
         if (!intersects(world, key)) return done(Result.OUTSIDE);
         Read current = reads.get(key);
         if (current != null) {
-            if (current.clients.size() >= MAX_WAITERS) return busy();
+            if (current.clients.size() >= MAX_WAITERS) {
+                current.clients.removeIf(CompletableFuture::isDone);
+                if(current.clients.size()>=MAX_WAITERS)return busy();
+            }
             shared++;
             return current.attach();
         }
@@ -100,6 +103,14 @@ public final class ChunkBroker {
             }
             if (finished != null) for (Read read : finished) {
                 if (reads.get(read.key) != read) continue;
+                // A cancelled caller has no result consumer. Keep the Paper request
+                // shareable until it finishes, but skip the world and border lookups.
+                read.clients.removeIf(CompletableFuture::isDone);
+                if(read.clients.isEmpty()){
+                    reads.remove(read.key,read);
+                    read.source=null;
+                    continue;
+                }
                 Result result;
                 try { result = resolve(read); }
                 catch (RuntimeException ex) { result = Result.FAILED; }

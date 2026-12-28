@@ -10,7 +10,7 @@
     "-implicit:none"
   ],
   "sourceCount": 33,
-  "sourceManifestSha256": "86a360b7fe69dd01ce696b7419ab0ab98b4bc1bc6e921a43eb6964fcfa4d5af3",
+  "sourceManifestSha256": "b762ba81cce0bacfdb24b42cac07603431d2f3d3df6ef30d991e68f4f5ebc2d0",
   "builds": [
     {
       "api": "1.21.11-R0.1-SNAPSHOT",
@@ -31,8 +31,8 @@
         "examination-string-1.3.0.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     },
     {
@@ -54,8 +54,8 @@
         "examination-string-1.3.0.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     },
     {
@@ -77,8 +77,8 @@
         "examination-string-1.3.0.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     },
     {
@@ -98,8 +98,8 @@
         "brigadier-1.3.10.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     },
     {
@@ -119,8 +119,8 @@
         "brigadier-1.3.11.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     },
     {
@@ -140,8 +140,8 @@
         "brigadier-1.3.11.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     },
     {
@@ -161,8 +161,8 @@
         "brigadier-1.3.11.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     },
     {
@@ -182,11 +182,11 @@
         "brigadier-1.3.11.jar"
       ],
       "compiled": true,
-      "classCount": 104,
-      "classManifestSha256": "ab3aa3f2a0b19549166e38980da1d26000beb7c915e4977a432be16e4982086a",
+      "classCount": 106,
+      "classManifestSha256": "936c557ec9486031b85f5754b3b66a8feada5e273509dc0c50ee7e7e980863c6",
       "identicalToBase": true
     }
   ],
-  "pluginJarSha256": "b00a44ff4a11c4f8730d130f72d1fdac2d0a35a04c642c5bce866180518fc974",
+  "pluginJarSha256": "3223b05dd9c5b0d9cd73f2b5cc9767d6b6f7f61f6b1313f9a049b49a0c18ee0b",
   "pluginClassesIdenticalToBase": true
 }

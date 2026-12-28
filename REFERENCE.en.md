@@ -1,4 +1,4 @@
-# PulseGuard 6.0.0 · Command and settings reference
+# PulseGuard 7.0.0 · Command and settings reference
 
 [简体中文](REFERENCE.md) · [English](REFERENCE.en.md)　/　[Wiki HTML](Wiki.html#en/commands) · [Wiki Markdown](wiki/en/commands.md)
 
@@ -39,12 +39,12 @@ In game, use `/pulse` or its full alias `/pulseguard`. Most server consoles omit
 | `/pulse doctor` | Suggest checks for heap, GC time deltas, chunk loads and generation, isolated spikes and sustained pressure. No changes are applied. |
 | `/pulse incidents` | Show the 12 newest incidents from a 32-entry memory buffer. Covers band changes, burst protection and grouped spikes. Nearby slow ticks may share an entry. |
 | `/pulse report` | Queue a local HTML export under `plugins/PulseGuard/reports/pulse-<epoch-ms>.html`. One write at a time with a shared 10-second cooldown. Check logs for completion. Review names, coordinates and stack details before sharing. |
-| `/pulse core` | Check Core 6.0.0 detection, processed classes, fingerprint mismatches, transformation failures, optimization counts, disabled groups and classes left unchanged by request. Class-load counts cannot establish runtime frequency or time saved. |
+| `/pulse core` | Check Core 7.0.0 detection, processed classes, fingerprint mismatches, transformation failures, optimization counts, disabled groups and classes left unchanged by request. Class-load counts cannot establish runtime frequency or time saved. |
 | `/pulse engine` | Show how to preview offline changes and whether the server exposes generation-state queries. The in-game command is read-only. Changes use the separate utility. |
 
 Reports snapshot module data on the main thread and write locally in the background. The time series holds up to 360 samples, about 30 minutes at a steady 20 TPS. Compare P95, P99, peak and slow-tick share together to spot stalls that a mean may conceal.
 
-Core options apply at startup. To isolate pathfinding and collision changes, use `-Dpulseguard.core.disable=path,collision` alongside `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar`. Restart and check `/pulse core`. Neither `/pulse mode observe` nor `/pulse reload` changes loaded classes. See the [seven groups](#pg-config) and [installation steps](wiki/en/core.md).
+Core options apply at startup. To isolate pathfinding and collision changes, use `-Dpulseguard.core.disable=path,collision,mob` alongside `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar`. Restart and check `/pulse core`. Neither `/pulse mode observe` nor `/pulse reload` changes loaded classes. See the [eleven groups](#pg-config) and [installation steps](wiki/en/core.md).
 
 ### Locating hotspots and checking chunks
 
@@ -189,10 +189,10 @@ Add the scoreboard tag `pulse.static` only to decorative stands that need no ani
 Run these in a system terminal. Substitute the actual JAR path. `plan` is read-only. Stop the server and back it up before changes. `--offline` is your confirmation that it has stopped. Each `apply` or `undo` takes one lower-case option. The last two examples apply and reverse a change. Use them separately as needed.
 
 ```text
-java -jar plugins/PulseGuard-6.0.0.jar plan
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
-java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 ```
 
 `regions <directory> --offline` samples region metadata read-only. Use a relative path of at most 12 components under the server root ending in `region`, `entities` or `poi`. Links and traversal components are rejected. It examines up to 4,096 directory entries and 64 candidate region files, skipping files larger than 512 MiB. Results show codecs, external references and unreferenced sectors. Those sectors may be reused by future writes, so avoid treating them as reclaimable space.
@@ -447,7 +447,9 @@ These built-in checks are independent of `limits.mob-types`. A source stack must
 
 ## Configuration and migration
 
-Version 6 stores plugin settings in `plugins/PulseGuard/settings.yml`. Enable features individually, save and use `/pulse reload`. There is no profile selection step. Field names and command arguments are the same in both languages.
+Version 7 stores plugin settings in `plugins/PulseGuard/settings.yml`. Enable features individually, save and use `/pulse reload`. There is no profile selection step. Field names and command arguments are the same in both languages.
+
+Four groups are new in 7.0. Check the [catalog](wiki/en/directions.md) when isolating a subsystem. Earlier item sensing belongs to `ai`, full neighbor ranking to `mob`. Use `-Dpulseguard.core.disable=ai,mob` to isolate both. Earlier integer encoding uses `packet`, new tracking differences use `network`. The groups are independent.
 
 ### Upgrading
 
@@ -491,12 +493,12 @@ All five job types check these conditions even with `chunks.adaptive` off. Manua
 
 Warmup, bursts and sustained chunk pressure can also pause dispatch. Check `/pulse chunks` for the reason and the [settings reference](#pg-settings) for ranges and validation.
 
-### Seven Core startup switches
+### Eleven Core startup exclusions
 
-The plugin works independently. [Core 6.0.0](wiki/en/core.md) attempts all matching changes by default. To isolate a conflict, add `-Dpulseguard.core.disable=group` before `-jar` in your existing launch command. Use commas for multiple groups. This example excludes pathfinding and collision changes.
+The plugin works independently. [Core 7.0.0](wiki/en/core.md) attempts all matching changes by default. To isolate a conflict, add `-Dpulseguard.core.disable=group` before `-jar` in your existing launch command. Use commas for multiple groups. This example also excludes mob because that group changes both pathfinding and collision checks.
 
 ~~~sh
-java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=path,collision,mob -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | Group | Core feature |
@@ -508,10 +510,14 @@ java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.j
 | `wire` | Redstone |
 | `chunk` | Chunks |
 | `packet` | Outgoing packets |
+| `mob` | [Neighbors, attributes, collisions, paths and hoppers](wiki/en/mob7.md) |
+| `world` | [Terrain, sky light, sections, fluids and structures](wiki/en/world7.md) |
+| `network` | [Tracking, packets, NBT and identifiers](wiki/en/network7.md), independent of `network.enabled` |
+| `foundation` | [Spatial, text, inventory, ticks, maps and weights](wiki/en/foundation7.md) |
 
 - Matching an excluded group preserves the **entire original class**, including any other sites in it. Generic optimizations in other classes can still run. Disabling `chunk` leaves manual pregeneration available. Disabling `packet` leaves `network.enabled` unchanged.
 - An unknown group leaves Core inactive for the launch. Check the log and `/pulse core` for disabled groups, retained classes, fingerprint mismatches and errors.
-- Restart fully after changing exclusions. Remove `-Dpulseguard.core.disable=…` to restore defaults. To turn Core off completely, also remove `-javaagent:PulseGuard-Core-6.0.0.jar`. Plugin reloads and mode changes leave startup switches untouched.
+- Restart fully after changing exclusions. Remove `-Dpulseguard.core.disable=…` to restore defaults. To turn Core off completely, also remove `-javaagent:PulseGuard-Core-7.0.0.jar`. Plugin reloads and mode changes leave startup switches untouched.
 
 ### Checking redstone activity alone
 

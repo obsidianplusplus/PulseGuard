@@ -14,7 +14,7 @@ public final class Startup implements ClassFileTransformer {
     private final AtomicInteger classes=new AtomicInteger(),skip=new AtomicInteger(),errors=new AtomicInteger(),
             loops=new AtomicInteger(),guards=new AtomicInteger(),planes=new AtomicInteger(),
             scalar=new AtomicInteger(),streams=new AtomicInteger();
-    static final List<String> GROUPS=List.of("ai","path","collision","hopper","wire","chunk","packet");
+    static final List<String> GROUPS=List.of("ai","path","collision","hopper","wire","chunk","packet","foundation","world","mob","network");
     private final Set<String> excluded;
     private final AtomicInteger optedOut=new AtomicInteger();
     private final Map<String,AtomicInteger> groupSites=new LinkedHashMap<>();
@@ -45,13 +45,13 @@ public final class Startup implements ClassFileTransformer {
         try{
             if(System.getProperty("pulseguard.core.version")!=null)return;
             Startup transformer;
-            try(var input=Objects.requireNonNull(Startup.class.getResourceAsStream("/META-INF/pulseguard-v6.sha256"))){
+            try(var input=Objects.requireNonNull(Startup.class.getResourceAsStream("/META-INF/pulseguard-v7.sha256"))){
                 transformer=new Startup(input,System.getProperty("pulseguard.core.disable",""));
             }
             System.setProperty("pulseguard.core.disabled",String.join(",",transformer.excluded));
             instrumentation.addTransformer(transformer,false);
-            System.setProperty("pulseguard.core.version","6.0.0");
-            System.out.println("[PulseGuard Core 6.0.0] Startup checks enabled for "+transformer.checked.size()+" class names. See /pulse core.");
+            System.setProperty("pulseguard.core.version","7.0.0");
+            System.out.println("[PulseGuard Core 7.0.0] Startup checks enabled for "+transformer.checked.size()+" class names. See /pulse core.");
         }catch(Exception|LinkageError failure){
             System.err.println("[PulseGuard Core] Inactive: "+failure);
         }

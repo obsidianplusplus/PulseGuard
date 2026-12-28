@@ -5,7 +5,7 @@ These four changes target item sorters, storage rooms and long dust circuits. Ea
 
 ## Enable and check
 
-Follow the [Core installation guide](core.md) to place `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar` and restart the server. The plugin alone leaves these methods unchanged. Let a hopper move items, place and power dust, then check `/pulse core`. The names below identify the changes in the [site list](sites.md) and verification results. A fork or a different redstone engine may bypass a method. A successful match says nothing about how often the server uses it.
+Follow the [Core installation guide](core.md) to place `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar` and restart the server. The plugin alone leaves these methods unchanged. Let a hopper move items, place and power dust, then check `/pulse core`. The names below identify the changes in the [site list](sites.md) and verification results. A fork or a different redstone engine may bypass a method. A successful match says nothing about how often the server uses it.
 
 | Identifier | Work avoided | Example workload |
 | --- | --- | --- |

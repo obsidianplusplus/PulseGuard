@@ -1,11 +1,24 @@
 # Server optimization research and trade-offs
 [简体中文](../zh-CN/research.md) · [English](../en/research.md)
 
-The 6.0 research index `research.tsv` lists 43 text snapshots across 12 projects, including commit, path, link and SHA-256. The 5.0 selection of 40 files across seven projects is in `research-v5.tsv`. Repositories can overlap. The reviewed third-party optimizers were studied as text only. Public descriptions of four commercial products do not establish how their private code works.
-
 Source links pin commits and line ranges. Other branches or Paper builds may already include similar changes. No fork or mod installation is required. The review used public static files and product descriptions. No third-party plugin was run or paid binary inspected for this review.
 
-## What the new source review changed
+## Code choices in 7.0
+
+The new `research.tsv` records 30 pinned text files across six projects. The implementation was checked against local Paper classes. Commercial references remain limited to public information.
+
+| Review | Adopted approach | Behavioral boundary |
+|---|---|---|
+| Leaf, Lithium and Moonrise entity paths | [Ranking, heap cleanup and bit sets](mob7.md) | Preserve tie order and collision shapes |
+| C2ME, Moonrise and Lithium terrain | [Corner prefixes, sky light words and histograms](world7.md) | No third-party native code or changes to seeds and random calls |
+| Paper, Leaf and Velocity data paths | [View differences, buffers and tags](network7.md) | Compare callback order and full output bytes |
+| Lithium, Leaf and Paper collections, maps and ticks | [Local algorithms](foundation7.md) | Keep the queue and isolate viewer-specific pixels |
+
+Previous work follows and is excluded from new feature totals.
+
+## Source review for 6.0
+
+The 6.0 research index `research-v6.tsv` lists 43 text snapshots across 12 projects, including commit, path, link and SHA-256. The 5.0 selection of 40 files across seven projects is in `research-v5.tsv`. Repositories can overlap. The reviewed third-party optimizers were studied as text only. Public descriptions of four commercial products do not establish how their private code works.
 
 | Projects | Cost explored | Decision |
 |---|---|---|

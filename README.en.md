@@ -1,14 +1,14 @@
-# PulseGuard 6.0.0 · Paper performance toolkit
+# PulseGuard 7.0.0 · Paper performance toolkit
 
 [简体中文](README.md) · [English](README.en.md)　/　[Wiki HTML](Wiki.html#en/home) · [Wiki Markdown](wiki/en/home.md)
 
-**Standard Paper 1.21.11–26.4.1 with eight checked builds.** Fresh installations use `plugins/PulseGuard-6.0.0.jar` and one `settings.yml`. No client installation. Optional Core needs a startup argument. Folia is unsupported.
+**Standard Paper 1.21.11–26.4.1 with eight checked builds.** Fresh installations use `plugins/PulseGuard-7.0.0.jar` and one `settings.yml`. No client installation. Optional Core needs a startup argument. Folia is unsupported.
 
-**Seven areas in 6.0**　[Entity AI and paths](#pg-brainpaths) · [Collisions](#pg-collision) · [Hoppers and dust](#pg-hopperwire) · [Chunk data and outbound packets](#pg-networkio) · [Disk and ring pregeneration](#pg-chunks)
+**[51 server optimizations in 7.0](#pg-directions)**　Five ship in the plugin and 46 use Core. Checked builds support 50 or 51. Eight conditional changes and an offline optimization are listed separately. Jump to [entities and paths](#pg-mob7), [world and chunks](#pg-world7), [network and NBT](#pg-network7), [spatial and data structures](#pg-foundation7), [collisions](#pg-collision) or [hoppers and redstone](#pg-hopperwire).
 
-**For the internal changes**, put `PulseGuard-Core-6.0.0.jar` in the server root, insert `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar`, restart and run `/pulse core`. Pregeneration and shared reads work with the plugin alone.
+**For the internal changes**, put `PulseGuard-Core-7.0.0.jar` in the server root, insert `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar`, restart and run `/pulse core`. Pregeneration and shared reads work with the plugin alone.
 
-Start with the [feature list](#pg-features) and [benchmarks](#pg-performance). This book covers 25 root commands, 98 settings and nine offline options. All 179 tests passed. Multiplayer TPS is unmeasured.
+Start with the [feature list](#pg-features) and [benchmarks](#pg-performance). This book covers 25 root commands, 98 settings and nine offline options. All 239 tests passed. Multiplayer TPS is unmeasured.
 
 [Command and settings reference](REFERENCE.en.md) · [Operator handbook](OPERATIONS.en.md) · [Technical handbook](TECHNICAL.en.md) · [Release notes](CHANGELOG.en.md)
 
@@ -17,40 +17,47 @@ Start with the [feature list](#pg-features) and [benchmarks](#pg-performance). T
 ## Contents
 
 1. [Getting started](#pg-home)
-2. [Complete feature catalog](#pg-features)
-3. [Core internals](#pg-core)
-4. [Entity decisions and path reconstruction](#pg-brainpaths)
-5. [Collisions, rays and nearest points](#pg-collision)
-6. [Hoppers and redstone dust](#pg-hopperwire)
-7. [Chunk data and packet encoding](#pg-networkio)
-8. [Core transformations by method](#pg-sites)
-9. [Administrator commands, permissions and panel](#pg-commands)
-10. [Complete settings.yml reference](#pg-settings)
-11. [Native settings, region sampling and static decorations](#pg-tools)
-12. [Chunk pregeneration](#pg-chunks)
-13. [Chunk preparation and travel](#pg-travel)
-14. [Optional automatic controls and vanilla behavior](#pg-gameplay)
-15. [Server operator's validation guide](#pg-fieldguide)
-16. [Configuration and migration](#pg-config)
-17. [Administration and performance diagnosis](#pg-admin)
-18. [Compatibility and verification](#pg-compatibility)
-19. [Performance experiments](#pg-performance)
-20. [Server optimization research and trade-offs](#pg-research)
-21. [Troubleshooting and removal](#pg-faq)
-22. [Build and verification](#pg-build)
-23. [Release notes and upgrades](#pg-changelog)
+2. [51 server optimizations introduced in 7.0](#pg-directions)
+3. [Complete feature catalog](#pg-features)
+4. [Core internals](#pg-core)
+5. [Entities, paths, voxels and transfers](#pg-mob7)
+6. [World generation, skylight and section data](#pg-world7)
+7. [Chunk tracking, networking and NBT](#pg-network7)
+8. [Spatial scans, scheduled ticks and common algorithms](#pg-foundation7)
+9. [Entity decisions and path reconstruction](#pg-brainpaths)
+10. [Collisions, rays and nearest points](#pg-collision)
+11. [Hoppers and redstone dust](#pg-hopperwire)
+12. [Chunk data and packet encoding](#pg-networkio)
+13. [Core transformations by method](#pg-sites)
+14. [Administrator commands, permissions and panel](#pg-commands)
+15. [Complete settings.yml reference](#pg-settings)
+16. [Native settings, region sampling and static decorations](#pg-tools)
+17. [Chunk pregeneration](#pg-chunks)
+18. [Chunk preparation and travel](#pg-travel)
+19. [Optional automatic controls and vanilla behavior](#pg-gameplay)
+20. [Server operator's validation guide](#pg-fieldguide)
+21. [Configuration and migration](#pg-config)
+22. [Administration and performance diagnosis](#pg-admin)
+23. [Compatibility and verification](#pg-compatibility)
+24. [Performance experiments](#pg-performance)
+25. [Server optimization research and trade-offs](#pg-research)
+26. [Troubleshooting and removal](#pg-faq)
+27. [Build and verification](#pg-build)
+28. [Release notes and upgrades](#pg-changelog)
 
 <a id="pg-home"></a>
 
 ## Getting started
 
-PulseGuard 6.0.0 targets standard Paper servers. The plugin prepares selected terrain, skips complete chunks and shares reads for the same destination. Optional Core optimizes entity decisions, path reconstruction, collisions, hoppers, redstone, section conversion and packet encoding. A fresh install retains gameplay timing.
+PulseGuard 7.0.0 targets standard Paper servers. The plugin prepares selected terrain, skips complete chunks and shares reads for the same destination. Optional Core optimizes entity decisions, path reconstruction, collisions, hoppers, redstone, section conversion and packet encoding. A fresh install retains gameplay timing.
+
+Start with [51 changes in 7.0](#pg-directions), then see [entities and paths](#pg-mob7), [terrain and light](#pg-world7), [tracking and packets](#pg-network7) or [common methods](#pg-foundation7). P01–P03, P05 and P06 run in the plugin. Another 46 changes require [Core](#pg-core).
 
 Start with the [feature catalog](#pg-features) or [twelve practical cases](#pg-fieldguide). Find [commands and permissions](#pg-commands), [all 98 settings](#pg-settings) and [every Core site](#pg-sites). Check the [release notes](#pg-changelog) before upgrading.
 
 ### First launch
 
-1. Back up worlds and configuration, stop the server and remove older PulseGuard JARs. Put only `PulseGuard-6.0.0.jar` in `plugins/`. Keep Core outside this directory.
+1. Back up worlds and configuration, stop the server and remove older PulseGuard JARs. Put only `PulseGuard-7.0.0.jar` in `plugins/`. Keep Core outside this directory.
 2. Start Paper as usual. Run `/pulse status` or open `/pulse panel` in game. Fresh defaults preserve distances, simulation, spawning, redstone, hoppers and items.
 3. After an upgrade, review `plugins/PulseGuard/settings.yml`. Existing installations retain their effective settings. See [Configuration and migration](#pg-config).
 4. To reduce temporary objects in server code, follow the [Core instructions](#pg-core) on a staging server and add the JVM startup option. The plugin never installs Core automatically.
@@ -83,13 +90,144 @@ Review the [allocation experiments](#pg-performance) or explore [open-source and
 
 ---
 
+<a id="pg-directions"></a>
+
+## 51 server optimizations introduced in 7.0
+
+Counted by distinct work avoided. Existing 6.0 features, monitoring, rate limits, switches and repeated applications of a technique are excluded. Five run in the plugin. Another 46 use [Core](#pg-core). Offline P04 and eight conditional Core changes appear separately at the end, keeping their original identifiers for traceability.
+
+| Checked builds | Plugin | Core | Total | Difference |
+|---|---|---|---|---|
+| A–D · 1.21.11 – 26.2 | 5 | 45 | 50 | W12 unavailable |
+| E–H · 26.3 – 26.4.1 | 5 | 46 | 51 | W12 included |
+
+The totals describe available techniques. Actual use depends on gameplay, configuration, class loading and exclusions. P01 requires drop processing, P02 regional pregeneration, P03 shared reads, P05 a decoration command and P06 player view management. See the [build matrix](#pg-compatibility) and [measurements](#pg-performance).
+
+### Entities, paths, collisions and hoppers · 13
+
+[How it works and how to roll back](#pg-mob7) · `mob`
+
+| ID | Area | Change |
+|---|---|---|
+| M01 | Sensing | Start visibility sets small and grow as needed to reduce empty slots per mob |
+| M02 | Sensing | Precompute distances for stable merge ranking of all nearby candidates |
+| M03 | Attributes | Sanitize the base directly when all modifier sets are empty |
+| M04 | Paths | Resolve stateless path result comparators once on demand |
+| M05 | Paths | Release stale open-set references so old node chains can be collected |
+| M06 | Paths | Classify neighbor hazards using a lookup table |
+| M07 | Paths | Bind collision callbacks once per evaluator |
+| M08 | Voxels | Fill contiguous bit ranges when constructing solid boxes |
+| M09 | Voxels | Find occupied column limits by jumping over clear bits |
+| M10 | Motion | Compute projected vectors without intermediate vector objects |
+| M11 | Hoppers | Walk contiguous slots directly for standard inventories |
+| M12 | Hoppers | Fuse intake translation and intersection tests |
+| M13 | Items | Reject mismatched materials before expensive merge checks |
+
+### Worlds, sections and structures · 9
+
+[How it works and how to roll back](#pg-world7) · `world`
+
+| ID | Area | Change |
+|---|---|---|
+| W01 | Biomes | Reuse coordinate prefixes across eight biome corners |
+| W02 | Climate | Specialize the seven climate axes in distance calculations |
+| W05 | Sections | Avoid counter maintenance for unchanged block states |
+| W07 | Fluids | Store nearby hole decisions in bits for one spread operation |
+| W08 | Block states | Use the property index to find its successor |
+| W09 | Structures | Check membership directly in the immutable piece list |
+| W10 | Structures | Accumulate a structure envelope in one pass |
+| W11 | Templates | Return existing classified template entries directly |
+| W12 | Heightmaps | Track unresolved heights by bit mask on builds E–H |
+
+### Packets, NBT and identifiers · 12
+
+[How it works and how to roll back](#pg-network7) · `network`
+
+| ID | Area | Change |
+|---|---|---|
+| N03 | Packets | Write short ASCII strings directly into the output buffer |
+| N04 | Packets | Encode enum sets directly into the wire mask |
+| N05 | NBT | Reuse a traversal-local map entry cursor |
+| N06 | NBT | Copy immutable scalar elements as a batch into an independent list |
+| N07 | NBT | Resolve child lists and compounds without extra wrappers |
+| N08 | SNBT | Check bare key grammar in one pass |
+| N09 | SNBT | Append quoted values directly to the output builder |
+| N10 | Buffers | Read complete ranges by absolute index without duplicate views |
+| N11 | Identifiers | Reuse short identifier strings within each instance |
+| N12 | Localization | Fuse language key concatenation to avoid intermediate strings |
+| N13 | NBT | Emit anonymous compound wrappers inline for mixed lists |
+| N14 | NBT | Remove primitive elements by copying two slices |
+
+### Shared calculations, scheduling, maps and data structures · 12
+
+[How it works and how to roll back](#pg-foundation7) · `foundation`
+
+| ID | Area | Change |
+|---|---|---|
+| F01 | Volume scans | Advance the cursor by carry instead of dividing at every position |
+| F02 | Coordinates | Reuse aligned bits when converting packed blocks to sections |
+| F03 | Rotation | Bypass floating remainder for angles already in range |
+| F04 | Sizing | Compute bit lengths and capacity bounds using leading zeros |
+| F05 | Colors | Average four channels in parallel without cross-channel carries |
+| F06 | Formatting | Prefilter formatting markers before creating a matcher |
+| F08 | Text filtering | Allocate on first rejection and append accepted runs |
+| F10 | Deque | Use bounded index wrapping and two contiguous copies on growth |
+| F11 | Tick lookups | Avoid allocating a probe when the scheduled index is empty |
+| F12 | Tick saves | Serialize zero or one queued tick without sorting and retain pending records |
+| F13 | Maps | Copy dirty pixels by row or one contiguous full-width span |
+| F14 | Random choice | Search cumulative bounds in large weighted tables without changing tickets |
+
+### Plugin · 5
+
+[How it works and how to roll back](#pg-features)
+
+| ID | Area | Change |
+|---|---|---|
+| P01 | Drops | Index open recipients by material and rank live positions with bit counts |
+| P02 | Pregeneration | Share full tile order and store only clipped boundary coordinates |
+| P03 | Chunk reads | Reclaim cancelled waiter slots and skip world resolution for abandoned reads |
+| P05 | Decorations | Reuse bubble-column checks for overlapping armor stands within one batch |
+| P06 | Player views | Retain indexed queue nodes instead of removing and reinserting UUIDs on rotation |
+
+### Changes excluded from the 51
+
+| Identifier | Purpose | Reason for exclusion |
+|---|---|---|
+| P04 | [Offline region survey](#pg-tools) reads record headers in physical sector order | Runs offline, outside the server loop |
+| W03, W04 | [Sky sources](#pg-world7) bulk fill and maximum | `ChunkAccess.initializeLightSources` immediately returns at both endpoints. This does not establish an improvement to the live lighting engine |
+| W06 | [Palette counting](#pg-world7) | No caller on older builds. The newer biome path differs from ordinary section recounting |
+| N01, N02 | [View differences and rectangles](#pg-network7) | No caller found for N01. On F–H, only a same-name internal reference was found for N02. No packet reduction for player movement is established |
+| F07 | [Multiline text](#pg-foundation7) | No standard server caller found |
+| F09 | [Dynamic list clearing](#pg-foundation7) | Requires a specific dynamic list. Common chests have fixed slots. Routine clearing of a qualifying list is unconfirmed |
+| F15 | [Entity type buckets](#pg-foundation7) | The legacy manager differs from the Paper entity index. Routine use during entity changes is unconfirmed |
+
+All eight builds were inspected for references by name, including inheritance and interface dispatch. `evidence/core/*.callers.tsv` shows potential direct caller counts and examples. Static references cannot prove runtime reachability, fast-path conditions or significant load. F06 may only run when reading a server code of conduct. F14 needs at least 128 weighted entries. Choose measurements that reflect actual workloads.
+
+[Contents](#pg-toc) · [Read this page](wiki/en/directions.md)
+
+---
+
 <a id="pg-features"></a>
 
 ## Complete feature catalog
 
 **Check how a feature is activated.** A fresh plugin installation samples load and chunk traffic, displays status and exposes on-demand services. Pre-generation, travel and decor edits require commands. Core needs a JVM argument. The nine native settings require individual offline changes and a restart. There is no global profile to select.
 
-### Work avoided in seven areas
+### Five changes in the 7.0 plugin
+
+See [all 51 additions](#pg-directions). These five use existing workflows without additional scheduled jobs or new configuration switches.
+
+| ID | Trigger | Saving and limits |
+|---|---|---|
+| P01 | [Drop estimation or merging](#pg-gameplay) | Track only open recipients. For eight or more stacks, group by material hash then verify material and similarity. Bit counts locate survivors after deletion. Retain encounter order, whole donors and rollback. Merging starts disabled |
+| P02 | [Region-based pregeneration](#pg-chunks) | Share full 32×32 Hilbert tiles and keep short local coordinates only at the boundary. Cumulative lengths support random checkpoint access. Skip complete tiles outside the circle or in its hole. Small tasks may contain only boundary tiles |
+| P03 | [Shared reads](#pg-travel) | Reclaim completed and cancelled waiter slots. If all clients abandon the request, skip world and border resolution at completion. Paper still owns the read and later callers may join |
+| P05 | [Static decorations](#pg-tools) | Reuse the bubble-column check for matching positions within one command. Evaluate the remaining state per stand. No cross-command block cache |
+| P06 | [Player view distances](#pg-gameplay) | Rotate existing online nodes without creating entries, removing UUIDs or reinserting them. Preserve order, batch sizes and cooldowns |
+
+P04 is an additional [offline region survey](#pg-tools) change. Validate location records, sort disordered offsets by physical sector and read each five-byte header in order. Adjacent intervals detect overlaps. In the 1,024-record interleaved fixture, backward seeks dropped from 511 to zero and total distance between start offsets fell from 523,776 to 1,023 sectors. The byte count was unchanged. Disk latency was not measured.
+
+### Seven areas retained from 6.0
 
 Groups identify Core behavior for troubleshooting. Pregeneration is a plugin command. Shared techniques appear once even when they touch several methods or versions.
 
@@ -185,15 +323,17 @@ The [command reference](#pg-commands) includes aliases, parameters, permissions,
 
 Core is an optional startup component. It uses the [JVM class transformation API](https://docs.oracle.com/en/java/javase/21/docs/api/java.instrument/java/lang/instrument/ClassFileTransformer.html) to modify selected class bytes in memory at first load. Paper files, saves and game assets stay intact. Test on a staging copy with your normal plugin set.
 
+Four groups are new in 7.0. Check the [catalog](#pg-directions) when isolating a subsystem. Earlier item sensing belongs to `ai`, full neighbor ranking to `mob`. Use `-Dpulseguard.core.disable=ai,mob` to isolate both. Earlier integer encoding uses `packet`, new tracking differences use `network`. The groups are independent.
+
 ### Install and roll back
 
-1. Stop the server. Place `PulseGuard-Core-6.0.0.jar` next to the Paper JAR in the server root. Keep the plugin in `plugins/`.
+1. Stop the server. Place `PulseGuard-Core-7.0.0.jar` next to the Paper JAR in the server root. Keep the plugin in `plugins/`.
 2. Add the agent argument before `-jar` in the existing Java command. Keep the existing memory, GC and launch options. Replace `paper.jar` with the server file name.
-3. Look for `[PulseGuard Core 6.0.0]` in the startup log and run `/pulse core` in game. If your host restricts JVM arguments, use the plugin alone.
+3. Look for `[PulseGuard Core 7.0.0]` in the startup log and run `/pulse core` in game. If your host restricts JVM arguments, use the plugin alone.
 4. To roll back, stop Paper, remove the `-javaagent` option and restart. Remove the option before moving the file or the JVM may fail to start. Reloading the plugin cannot undo class changes.
 
 ~~~sh
-java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 ### Exclude a group at startup
@@ -201,7 +341,7 @@ java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
 With Core installed, all matching groups participate by default. Keep a single `settings.yml`. For an isolation run, change the JVM arguments and replay the same machine and inputs. This example excludes hoppers and redstone.
 
 ~~~sh
-java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | Group | Use when checking |
@@ -213,6 +353,10 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar 
 | `wire` | [Conduction and dust connections](#pg-hopperwire) |
 | `chunk` | [Section unpacking and palette translation](#pg-networkio). Plugin pregeneration remains available |
 | `packet` | [Variable-length numbers and fixed bitsets](#pg-networkio). Offline compression settings remain unchanged |
+| `mob` | [Neighbors, attributes, collisions, paths and hoppers](#pg-mob7) |
+| `world` | [Terrain, sky light, sections, fluids and structures](#pg-world7) |
+| `network` | [Tracking, packets, NBT and identifiers](#pg-network7), independent of `network.enabled` |
+| `foundation` | [Spatial, text, inventory, ticks, maps and weights](#pg-foundation7) |
 
 Use comma-separated, case-insensitive names. Each matching class stays entirely original, including other transformations in that class. This avoids emitting an unchecked combination. `/pulse core` distinguishes opt-outs from mismatched fingerprints. Unknown names prevent Core registration for that startup. The plugin works independently. Remove the property and restart to restore the groups. `/pulse reload` cannot change loaded classes.
 
@@ -258,6 +402,313 @@ Golem sensing, deep sleep and enchantment slots replace just the direct `anyMatc
 - Compare redstone order, fluid spread, protection vetoes, item counts and XP on identical fixtures. Remove the argument and restart on verification or linkage errors. See [verification](#pg-compatibility), [measurements](#pg-performance) and [troubleshooting](#pg-faq).
 
 [Contents](#pg-toc) · [Read this page](wiki/en/core.md)
+
+---
+
+<a id="pg-mob7"></a>
+
+## Entities, paths, voxels and transfers
+
+These 13 mechanisms ship in the `mob` group of [Core](#pg-core). They require no changes to sensing, pathfinding, collision or hopper frequency. For earlier mechanisms see [sensing and reconstruction](#pg-brainpaths), [collision geometry](#pg-collision) and [hoppers and redstone](#pg-hopperwire).
+
+### Sensing and attributes
+
+| ID | Work changed | Constraints and cost |
+|---|---|---|
+| M01 | The two visible and invisible ID sets in `Sensing` start at an expected size of two. Small target groups use smaller resident arrays and have less storage to clear | The same two fastutil sets clear every tick. Dense groups may need extra resizes on first use. Visibility expires on schedule |
+| M02 | For plain ArrayLists of 32 through 65,536 entries, `NearestLivingEntitySensor.doTick` computes one distance key per candidate, stably merges indices and applies permutation cycles to the original list. Already sorted input exits early | All candidates remain visible to later AI. Equal keys retain encounter order. Double.compare handles signed zero and NaN. Temporary storage is at most about 16n bytes plus headers. Short, custom or oversized lists use the original sort |
+| M03 | After reading the base value, `AttributeInstance.calculateValue` goes straight to the original sanitizer if the operation map is empty. This bypasses three modifier loops | Existing categories with empty contents still take the general path. Attribute bounds, dirty flags, synchronization and modifier order remain intact |
+
+The 6.0 nearby-item sensor can stop after finding a single visible item. M02 must provide a complete ordered list of living entities for later memory queries. Watch scratch allocation for large, almost sorted groups. Test forks that change positions during a sort or give the distance function side effects separately.
+
+### Path search and neighbor evaluation
+
+| ID | Method | Work saved and limits |
+|---|---|---|
+| M04 | `PathFinder.findPath` candidate selection | Resolve each stateless comparator chain once at first use. Reached paths rank by length. Other paths rank by distance to target and then length. Keeps the original comparator functions and tie order. No node reuse between searches |
+| M05 | `BinaryHeap.clear` in the open set | Release references from slots 1 through size−1 of the previous active range. Slot zero stays intact to preserve the existing peek result on an empty heap. This adds clearing writes and other references can still retain chains |
+| M06 | `WalkNodeEvaluator.checkNeighbourBlocks` hazard classification | Extract damage, fire, lava, water and caution mappings from the verified original method. Index only these immutable relationships by enum ordinal. Preserve order and first hit across the 24 neighbor reads. Unrecognized classes stay original |
+| M07 | `WalkNodeEvaluator.hasCollisions` cache misses | Bind a callback to each evaluator and obtain the AABB from fastutil's lookup key. This avoids capturing a fresh box per candidate. Keep the original map and collision call with no cross-world answers |
+
+Search budgets, costs and path acceptance remain unchanged. For M05 measure retained heap and clearing time. Savings from M07 depend on whether the JIT eliminated the old allocations.
+
+### Collision shapes and movement
+
+- **M08　Voxel range fill**. `BitSetDiscreteVoxelShape.withFilledBounds` uses BitSet ranges for a valid volume, complete slabs or contiguous Z rows. A solid 16 × 16 × 16 volume needs one range operation, which still writes individual machine words. Original bounds remain intact. Invalid coordinates and potentially overflowing indices fall back to the old loop.
+- **M09　Column boundaries**. `DiscreteVoxelShape.firstFull` and `lastFull` share a column search. Bitset shapes on the Z axis use forward or reverse set-bit scans and clamp answers to the queried column. Empty columns return depth or zero. Other axes, depth below eight, unsafe indices and potentially sparse scans extending over 1,024 extra bits keep the cell loop.
+- **M10　Vector projection**. For two stock vectors `Vec3.projectedOn` computes squared axis length once and combines the two scale allocations. Each component still multiplies by the dot product first and the reciprocal second to preserve rounding. A zero axis returns the original axis object. Subclasses keep their virtual calls.
+
+### Hoppers and drops
+
+- **M11　Linear slots**. `HopperBlockEntity.isFullContainer` reads ordinary containers by index, avoiding flat slot table lookup, indirection and temporary arrays for oversized inventories. Sided inventories still call `getSlotsForFace` and preserve face, duplicates and order. Return at the first available slot as before.
+- **M12　Intake overlap**. `HopperBlockEntity.entityInside` combines translation with strict overlap testing. Stock boxes need no temporary moved box. Merely touching the boundary remains outside. Custom boxes keep their original calls. Intake shape, transfers, cooldowns and event entry points stay intact.
+- **M13　Dropped item filter**. `ItemEntity.areMergable` checks the original item-type predicate first. Different items skip count and maximum stack component reads. Matching types still perform capacity and component checks, potentially repeating the type test. Benchmark homogeneous piles separately.
+
+### Experiments and rollback
+
+Run the real Paper classes with registries on 1.21.11 #133 and 26.4.1 #90. All ordered result digests matched within each build before and after this group. `verify/MobProbe.java` bootstraps registries only. The fixture supplies missing stack limits for four items in memory when needed. No player worlds are opened.
+
+| Measurement | Original | With this group |
+|---|---|---|
+| Initial integer array slots in both sight sets combined | 66 | 10 |
+| Distance calls for a fixed full ranking of 500 entries | 7,162 | 500 |
+| Direct node references in a cleared 512-entry heap | 512 | 1 |
+
+Each endpoint covered 101,365 cases across 13 permutations, six base attributes, 40 short searches, five heaps, 1,600 shapes, 48,000 column boundary pairs, 25,000 projections, 25,000 intake overlaps, 629 capacity checks and 1,072 merge checks. Ranking and intake directly exercised the extracted computations. Searches checked result selection outside a full AI loop. Separate in-memory contexts checked 10,000 real neighbor evaluations and 2,000 collision cache calls per endpoint. Ten distinct boxes required ten callbacks in each case. These counts cannot predict server MSPT.
+
+Prepare `PAPER_CP` as in the [build instructions](#pg-build). Use two JVMs with the same build. On Windows the classpath separator is a semicolon. Compare the `RESULT` rows in order. `WORK` rows measure operation counts. Also check `/pulse core` and the [site list](#pg-sites) at runtime.
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/mob-probe verify/MobProbe.java
+java -Xverify:all -cp "build/mob-probe:$PAPER_CP" MobProbe false
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/mob-probe:$PAPER_CP" MobProbe true
+~~~
+
+On staging copies, compare obstructions, equal-distance targets, modified attributes, different ground hazards, hopper faces and item components. Add `-Dpulseguard.core.disable=mob` before `-jar` and restart to isolate this group. Every affected class stays original, potentially disabling other changes in that class too.
+
+### Source comparisons
+
+- Leaf's [sight expiry](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0183-Use-direct-iteration-on-Sensing.tick.patch), [attribute updates](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0146-optimize-attribute.patch) and [archived living entity ordering](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/work/server/minecraft-patches/features/0169-Smart-sort-entities-in-NearestLivingEntitySensor.patch) explore caching, dirty attributes and ranking. These changes keep the original expiration and synchronization rules and merge sorted indices stably.
+- Lithium's [path evaluation](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/ai/pathing/WalkNodeEvaluatorMixin.java), [hopper storage](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/block/hopper/HopperBlockEntityMixin.java) and [experimental item merging](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/experimental/entity/item_entity_merging/ItemEntityMixin.java) illustrate ways to narrow searches and avoid rescanning. Core keeps the original world access, inventory callbacks and entity selection entry points.
+- Moonrise's [shape data cache](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/collisions/DiscreteVoxelShapeMixin.java) and [bitset traversal](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/collisions/BitSetDiscreteVoxelShapeMixin.java) illustrate the underlying layout. The new range fill and column queries use the existing bitset.
+
+[Contents](#pg-toc) · [Read this page](wiki/en/mob7.md)
+
+---
+
+<a id="pg-world7"></a>
+
+## World generation, skylight and section data
+
+**Scope**　W03 / W04 / W06 are conditional paths excluded from the 51. See the [catalog](#pg-directions) for caller and input limitations.
+
+These algorithms belong to the `world` group of [Core](#pg-core). Matching classes load on demand with normal random ticks, fluid updates and chunk requests. Check `/pulse core`. To exclude this group for testing, put `-Dpulseguard.core.disable=world` before `-jar` and restart. Exclusions retain whole original classes, so palette re-encoding in the shared `PalettedContainer` class also stays original.
+
+### Biomes and climate
+
+#### W01  Reuse coordinate prefixes for eight corners
+
+`BiomeManager.getBiome` compares perturbed distances to eight quart-grid corners. Split by X into two groups, then by Y into four groups. The two Z candidates in each group can share the first two steps. Calls to the original stepping function fall from 64 to 54 per lookup, with two X prefixes, four XY prefixes and six remaining steps for each corner. No seed or result survives the call.
+
+All eight candidates are still compared in order. The server computes each jitter using `getFiddle`. The squared distance keeps Z, Y, X addition order and ties favor the first candidate. The earlier position-based entry point and the newer integer entry point were tested separately. An earlier experiment rejecting distant corners added branches and ran slower on the test machine. The released implementation uses prefix reuse.
+
+#### W02  Fixed seven-axis climate distance
+
+`Climate.RTree.Node.distance` evaluates one candidate against climate coordinates. Unroll the seven iterations, evaluate axis distances in order and add their squares. This retains each build's version of `Climate.Parameter.distance`, its endpoint semantics, explicit array checks where present and long overflow behavior. The tree, candidate order and custom distance metric entry points remain intact. A JVM that already unrolls this loop may see little change.
+
+### Skylight columns
+
+#### W03  Fill equal heights a word at a time
+
+`ChunkSkyLightSources.fill` constructs a repeated 64-bit pattern for a uniform height. At nine bits per height, a word holds seven entries. A section covering 256 columns needs 36 full words and one tail. All padding and unused tail bits remain intact. This requires the exact `SimpleBitStorage` class and a value representable by its bit width.
+
+#### W04  Reduce the maximum directly from skylight storage
+
+`getHighestLowestSourceY` scans packed words without computing the word index for each cell. A zero word is handled in one step. Reaching the maximum permitted by the width ends the scan. Only valid lanes count and the original server helper handles the lower-bound sentinel. Custom storage keeps individual reads and writes. Servers with alternative lighting paths may rarely call these methods.
+
+### Section writes and counting
+
+#### W05  Preserve counters when writing back the same state
+
+`LevelChunkSection.setBlockState` completes the palette write, locking and necessary resizing first. If the old and new values are the same non-null object, avoid decrementing and incrementing the same nonempty, random tick and fluid counters. This requires an original callback that already returns immediately for identical inputs. Changed states retain every callback including special collision and random tick list maintenance.
+
+#### W06  Local histogram for small palettes
+
+For 4,096 entries of up to eight bits in standard storage, `PalettedContainer.count` records frequencies and the order in which IDs first appeared. Add each distinct ID to the original map once, then use the original map iteration and callback. Alternating two IDs takes two hash-map updates instead of 4,096. The two scratch arrays use at most 1,280 bytes of payload. Wider storage, smaller containers, third-party storage and single-value fast paths keep their original algorithms.
+
+This operation counts occurrences. [Section re-encoding](#pg-networkio) translates IDs between palettes. Their input conditions and outputs differ.
+
+### Fluids and block properties
+
+#### W07  Track nearby drainage holes during a spread operation
+
+`FlowingFluid.SpreadContext.isHole` stores unknown, false and true states for a horizontal 5 × 5 neighborhood in 50 bits of one long. First access calls the original calculation. A hit avoids constructing a capturing callback and probing a hash map. Farther positions keep the original cache. Keys come from the server's own relative coordinate function. Results expire with the spread context and never carry over to another tick. Each context adds one long and retains its original map for distant coordinates.
+
+#### W08  Use a property's internal index to find the next value
+
+For standard integer and enum properties, `StateHolder.cycle` reads the internal index and verifies the current value at that index before selecting the next list entry, wrapping at the end. This avoids searching from the beginning. Booleans, custom properties and mismatched indices keep list lookup. Age and direction follow the server's value order and continue through `setValue`.
+
+### Structure generation and queries
+
+#### W09  Point membership in immutable piece lists
+
+`PiecesContainer.isInsidePiece` operates on a list fixed with `List.copyOf` at construction. Indexed access avoids creating a list iterator per query. Each test reads the current box and stops at the first hit. Moving a structure cannot leave a cached box behind.
+
+#### W10  Merge structure boxes in one pass
+
+`calculateBoundingBox` copies the first box and expands the fresh result one piece at a time, avoiding stream construction, mapping and collection. Input boxes stay unchanged. When the first box is a subclass, the original aggregation entry point copies it to avoid relying on overridden coordinate accessors. Older containers that can be empty retain the original empty-list behavior.
+
+#### W11  Return existing template classifications immediately
+
+Template `StructureTemplate.Palette.blocks` checks for an existing block classification. A hit returns the same list object and avoids creating the mapping callback. A miss retains atomic `computeIfAbsent` on the original concurrent map. Cold requests pay one extra lookup. Repeated templates and jigsaw lookups are more promising workloads.
+
+### Heightmap generation
+
+#### W12  Track unfinished heightmaps with a per-column mask
+
+This targets the checked builds from 26.3 onward in `Heightmap.primeHeightmaps`. For an `EnumSet` of 1–31 entries, create a heightmap array once in enum order. Each column uses integer bits for unfinished maps. Visit predicates from the lowest set bit, clearing a bit on a hit. This saves per-column list copying, removal and shifting. The final hit finishes the column. Older builds initialize and traverse maps differently and keep their original function. Empty sets and other set implementations also stay on the original path.
+
+### Research and verification
+
+- [C2ME's corner accuracy check](https://github.com/RelativityMC/C2ME-fabric/blob/f8ff37722bbf33b8b1f29347c15b2d0835b08561/src/jmh/java/natives/accuracy/BiomeAccessAccuracy.java) demonstrates coordinate-by-coordinate comparison. The replacement in [C2ME's access layer](https://github.com/RelativityMC/C2ME-fabric/blob/f8ff37722bbf33b8b1f29347c15b2d0835b08561/c2me-opts-natives-math/src/main/java/com/ishland/c2me/opts/natives_math/mixin/MixinBiomeAccess.java) is commented out in this revision. [Leaf's archived patch](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/removed/1.21.3/server/0063-Moonrise-Optimise-BiomeManager-getFiddle.patch) examines one jitter calculation. W01 reuses intermediate work shared by several candidates.
+- [Moonrise block counting](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/block_counting/BitStorageMixin.java) also needs the coordinates of randomly ticking blocks. W06 changes the frequency-only operation and leaves Moonrise's coordinate collection intact. [Lithium heightmap updates](https://github.com/CaffeineMC/lithium/blob/fbfec7183add28abc45f90f8a28e3685ca8c72ec/common/src/main/java/net/caffeinemc/mods/lithium/common/world/chunk/heightmap/CombinedHeightmapUpdate.java) narrow the set of maps still requiring work. W12 applies to bulk initialization and retains the original predicate order.
+
+| Checks | Records per endpoint | Scope |
+|---|---|---|
+| W01, W02 | 80,000 coordinates and 10,000 climate distances | Proxy sampler logs the selected coordinate. A fixed climate node receives varied inputs |
+| W03, W04 | 1,800 packed arrays and 3,600 maxima | Nine world heights, random high bits and tails |
+| W05, W06 | 16,384 section writes and 891 count callbacks | Previous state, random tick flags and callback order |
+| W07, W08 | 2,250 hole checks and 256 property combinations | Water and lava, in-memory neighbor read counts, crop age and chest orientation |
+| W09–W11 | 4,000 points, 20 boxes and 80 cache hits | Mineshaft rooms and repeated access to an empty template |
+| W12 | 47 heightmaps | Single-section in-memory prototype chunk. The older endpoint keeps its original method |
+
+The source package includes `verify/ProbeWorld.java`. This probe uses actual Paper classes and in-memory fixtures. For both 1.21.11 #133 and 26.4.1 #90, all twelve ordered digests matched within the same build before and after applying this group. Follow the [build guide](#pg-build) for the matching implementation and dependencies. Run `ProbeWorld` in independent JVMs and compare the `RESULT` lines. The probe initializes registries without starting the server main program. On a staging server, compare terrain, biome locations, structure boundaries, crops and fluid mechanisms with the same seed. Measure chunk generation time and allocation rate.
+
+[Contents](#pg-toc) · [Read this page](wiki/en/world7.md)
+
+---
+
+<a id="pg-network7"></a>
+
+## Chunk tracking, networking and NBT
+
+**Scope**　N01 / N02 are conditional paths excluded from the 51. See the [catalog](#pg-directions) for caller and input limitations.
+
+These optimizations target visibility calculations, outbound fields, NBT and resource identifiers. Install [Core](#pg-core), restart and inspect `network` with `/pulse core`. The plugin also works on its own. Section conversion and variable-length integers from 6.0 remain in [chunk and packet](#pg-networkio). Each ID identifies a distinct computation or storage technique. Applying the same method to several array types retains a single ID.
+
+### Chunk tracking
+
+#### N01 Compute view differences by column
+
+When a player changes chunks, `ChunkTrackingView.difference` reports the coordinates entering and leaving view in order. For intersecting footprints the original checks both views for every cell of the bounding rectangle. At a fixed X, accepted Z coordinates in a standard `Positioned` view form one continuous interval. Core computes the two endpoints for each view, emitting only the non-overlapping portions in coordinate order. Using `d² − 1` for radius d accounts for strict inequality. The two-chunk margin and X and Z traversal order stay intact.
+
+| Equal radii, one chunk east | Original containment checks | Columns processed | Unchanged add and remove calls |
+|---|---|---|---|
+| 8 | 760 | 20 | 38 |
+| 16 | 2,520 | 36 | 70 |
+| 32 | 9,112 | 68 | 134 |
+
+These are operation counts for the stated geometry. Each column still requires range calculations and all callbacks still execute. The specialization covers intersecting standard views at distances 1 through 128 with both center coordinates within ±2,000,000. Other inputs retain the original path. Benefits may be small for short distances and large jumps.
+
+#### N02 Test the nearest point of a rectangle
+
+When `containsChunkAround` asks whether a rectangle contains any visible chunk, clamp each coordinate of the view center to the corresponding rectangle bounds. Visibility is monotonic in each axis distance. One original `contains` call therefore suffices. A 9×9 region wholly outside the footprint drops from 81 tests to one. Of the checked builds, only 26.4 #71 and 26.4.1 #74 and #90 have this entry point. Custom views, negative margins, margins above 1,024 per side and unusual coordinates use the original code.
+
+Both operations keep the recipients, view radius and callback order intact. They leave tickets, simulation distance and terrain generation alone. Some Paper paths use Moonrise for chunk management and may bypass these methods. Check [Paper ChunkMap integration](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/server/level/ChunkMap.java.patch#L72-L94) and the live call stack before assuming coverage.
+
+### Outbound encoding
+
+#### N03 Write short ASCII strings directly
+
+`Utf8String.write` originally allocates a temporary ByteBuf, encodes into it and then copies into the destination. For ASCII, UTF-8 byte count equals string length. With an immutable String of up to 4,096 characters, valid character and byte limits, and writable space of at least length plus five, write the VarInt length and ASCII data directly. Non-ASCII text, mutable sequences, excessive input, read-only buffers and tight boundaries retain the original encoder. The character check trades an extra scan for avoiding an intermediate buffer and copy.
+
+#### N04 Build enum masks directly
+
+`FriendlyByteBuf.writeEnumSet` retains declaration order for membership tests. It sets bits directly in the final byte array, avoiding a temporary BitSet, its internal long array and a conversion. The first constant uses the low bit of the first byte. Unused high bits remain clear. Only exact FriendlyByteBuf and RegistryFriendlyByteBuf classes participate. Subclasses keep the original overridable calls.
+
+[Velocity outbound strings](https://github.com/PaperMC/Velocity/blob/e91d99da3b8f62f3e668799ea81037338589d08a/proxy/src/main/java/com/velocitypowered/proxy/protocol/ProtocolUtils.java#L317-L321) illustrate calculating length before writing. These changes preserve framing, compression thresholds, encryption and inbound checks. Nothing is shared between players. The target is packet construction CPU and temporary memory. Wire byte counts remain the same.
+
+### NBT containers
+
+#### N05 Reuse a local entry cursor
+
+`CompoundTag.sizeInBytes` and ordinary `write(DataOutput)` use a reusable cursor for exact fastutil Object2ObjectOpenHashMap storage. Size accounting avoids creating one entry object per element. Writing obtains values directly without looking up each key again. Each entry is consumed before advancing. Order, named writes and the end marker remain intact. Other maps and subclasses keep their own traversal. See [Paper copying](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/nbt/CompoundTag.java.patch#L27-L35) and [Moonrise serialization](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/nbt_rw/CompoundTagMixin.java#L38-L65).
+
+#### N06 Bulk copy immutable scalar lists
+
+`ListTag.copy` checks lists backed by an exact ArrayList with at least eight entries. If all elements share the same exact type among IntTag, ByteTag, LongTag and StringTag, their `copy` methods simply return themselves. Copy the reference array in bulk, returning an independent mutable list. The type check remains linear but avoids per-element copies and appends. Mutable arrays, nested containers, nulls and mixed values keep deep copying.
+
+#### N07 Resolve typed child containers directly
+
+`getCompoundOrEmpty` and `getListOrEmpty` inspect the type after the original lookup and return the matching container itself. The successful path previously wrapped it in an Optional and immediately unwrapped it. Missing or mismatched values still produce a fresh empty container. Defaults are never shared across calls.
+
+### SNBT and binary data
+
+#### N08 Scan the key grammar once
+
+`StringTagVisitor` retains the case-insensitive checks for true and false and substitutes a direct scan for a verified fixed ASCII pattern. Initial characters allow letters, period and underscore. Subsequent positions also permit digits, plus and minus. This avoids a Matcher allocation per key. Empty keys, non-ASCII characters and special symbols still trigger escaping.
+
+#### N09 Append text directly to the destination
+
+`StringTagVisitor.visitString` passes its destination builder to `StringTag.quoteAndEscape`. Plain text without control characters, quotes or backslashes is appended as a whole, avoiding a temporary builder and string. Escaped characters retain the original quote selection and encoding rules. A special character near the end can make the precheck costly.
+
+#### N10 Use absolute byte buffer reads
+
+`NbtOps.createByteList` reads the full capacity. If limit equals capacity, read by absolute index into a new array without a duplicate view. A narrower limit still requires a duplicate with its own limit cleared. The original position, mark and limit survive. The result remains an independent copy.
+
+### Resource identifiers
+
+#### N11 Reuse short identifier text
+
+`Identifier.toString` lazily retains a `namespace:path` result up to 128 characters long. The immutable identifier gains a reference field. Short text may remain live until the identifier is collected. There are no global roots. Concurrent first readers can compute identical values independently. Compared with [Leaf identifier caching](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0272-Cache-identifier-toString-and-hash.patch#L27-L38), this stores only short strings and leaves hashing alone.
+
+#### N12 Fuse localization key concatenation
+
+For `Identifier.toLanguageKey` with a prefix or both affixes, combine two string concatenations into one using the namespace and path fields directly. Dot separators and null conversion semantics remain intact. This avoids an intermediate `namespace.path` without retaining any language or player state. Only expected separators and parameter signatures qualify.
+
+### Writing lists and editing arrays
+
+#### N13 Inline anonymous compound wrappers
+
+Ordinary `ListTag.write(DataOutput)` encodes non-compound elements in mixed lists using empty-name wrappers. Write the same type, empty name, value and end marker directly, avoiding a temporary CompoundTag and single-entry map. Existing empty-name wrappers still receive another layer. Ordinary compounds pass through. See [Moonrise list writing](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/nbt_rw/ListTagMixin.java#L65-L89). Dedicated Moonrise write paths bypass this optimization.
+
+#### N14 Move primitive slices directly
+
+When deleting an element from ByteArrayTag, IntArrayTag or LongArrayTag, allocate a destination with the known primitive type after the original element access and bounds check. Copy the two surviving slices directly, avoiding generic array type dispatch. A fresh array and copying the remaining elements are still necessary. Order, return value and observations through the old array remain unchanged.
+
+### Verification and rollback
+
+- `NetworkPassTest` compares the coordinate-by-coordinate view algorithm, rectangle boundaries, every UTF-16 code unit in both key positions, escaping, buffer marks, container fallbacks and array deletion order.
+- For each of 1.21.11 #133 and 26.4.1 #90, compare real unmodified and transformed classes using 2,048 view changes, 195 UTF-8 cases, all 131,072 subsets of a 17-constant enum and 512 compound NBT and identifier rounds. The newer endpoint also ran 65,536 rectangle cases. Each build produced byte-identical before and after outputs.
+- `verify/NetworkProbe.java` requires matching implementation classes and runtime libraries. Follow the [probe build instructions](#pg-build) and pass one output filename. The probe bootstraps registries without launching the server main. Run once each with and without the Core argument, compare binary files and check that `transformed` changes from false to true.
+- On a staging copy, test movement across chunks, teleports, item persistence, scoreboards and protocol translation. Add `-Dpulseguard.core.disable=network` before `-jar` and restart to exclude this group. Whole-class fallback can exclude other changes in FriendlyByteBuf as well. Live throughput, MSPT and bandwidth still require comparable workloads.
+
+[Contents](#pg-toc) · [Read this page](wiki/en/network7.md)
+
+---
+
+<a id="pg-foundation7"></a>
+
+## Spatial scans, scheduled ticks and common algorithms
+
+**Scope**　F07 / F09 / F15 are conditional paths excluded from the 51. See the [catalog](#pg-directions) for caller and input limitations.
+
+The 15 changes here use the `foundation` group of [Core](#pg-core). Add `-Dpulseguard.core.disable=foundation` before `-jar` and restart to exclude the group. Check [spark](https://docs.papermc.io/paper/profiling/) for CPU or allocation pressure in the relevant calls before comparing runs.
+
+### Block scans and coordinates
+
+| ID | Technique | Boundary cases |
+|---|---|---|
+| F01 | `Cursor3D.advance` increments X, carries to Y at the row end and to Z at the plane end. This removes two divisions and two remainders per normal position | Preserve order, edge classification and stopping position. Invalid width or height and negative counter overflow use the original code |
+| F02 | `SectionPos.blockToSection` keeps the upper 22 X bits, moves the Z field in one step and sign-extends Y separately | Tests cover all 4,096 packed heights and random horizontal coordinates |
+| F03 | `Mth.wrapDegrees` bypasses floating remainder for inputs in [-180,180) | 180 still becomes -180. Signed zero, infinities and NaN are checked without sacrificing angle precision |
+| F04 | `Mth` derives bit lengths from leading zeros. Rounding up uses n−1. Rounding down uses the highest set bit | Nonpositive logarithms call the host. Preserve 32-bit overflow for capacity bounds. Three related methods count as one technique |
+| F05 | `ARGB.average` keeps common bits and shifts differing bits after masking the low bit of each channel | Equivalent to independent integer averages including alpha, with no approximate palette |
+
+### Plain text, line endings and filtering
+
+- **F06 Formatting**. `StringUtil.stripColor` searches for the marker before creating a regular expression matcher. Keep the complete Paper pattern when a marker is present. Heavily formatted text can pay for the extra search.
+- **F07 Lines**. Count CRLF once while retaining lone CR, LF, vertical tab, form feed, NEL and both Unicode separators. Only the final character is needed for suffix detection. Empty strings still have zero lines.
+- **F08 Filtering**. Call the host character policy and allocate a builder only on the first rejected character. Append whole accepted ranges. Preserve optional LF and UTF-16 surrogate behavior. Chat checks and protocol limits remain in place.
+
+### Containers and queues
+
+- **F09 Dynamic clearing**. An exact `NonNullList` backed by a plain `ArrayList` with no default value can clear the backing array directly. This avoids repeated front shifts. Fixed slots, subclasses and custom lists use the original. This does not speed up every chest.
+- **F10 Ring storage**. `ArrayListDeque` handles ordinary wrapping with a range check or subtraction and retains remainder for other cases. Growth copies up to two segments after normalizing the possibly oversized head. Subclasses keep individual reads.
+- **F11 Tick lookup**. An empty `LevelChunkTicks` position index and an exact `BlockPos` allow a false result without building a probe. Mutable positions and subclasses keep their original position-copy semantics. Nonempty indexes use normal lookup.
+- **F12 Tick serialization**. For zero or one active entry, copy pending records and convert the single active tick if present. Preserve `lastSaved`, relative delay and queue contents. Multiple active entries keep the host ordering. [Lithium scheduling](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/world/tick_scheduler/LevelChunkTicksMixin.java) and [Moonrise dirty tracking](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/chunk_system/LevelChunkTicksMixin.java) informed this review. The queue and storage protocol stay intact.
+
+### Maps, random choice and entity indexes
+
+- **F13 Map pixels**. Copy the viewer's current dirty rectangle by row, with a single copy for full width and direct reads for one column. Each result remains independent. [Paper map rendering](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java.patch) and [Lithium framed maps](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/entity/framed_maps/MapItemSavedData$HoldingPlayerMixin.java) highlight the importance of viewer state. Tests cover 3,000 rectangles without third-party map renderers.
+- **F14 Large weighted tables**. At construction, `WeightedList.Compact` builds cumulative upper bounds for at least 128 valid entries using one extra int per entry. Test the first bucket then find the first bound strictly above the ticket by binary search. Preserve zero weights, random calls and ticket mapping. Small tables, invalid weights and invalid tickets retain linear selection. See [Paper selectors](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/util/random/WeightedList.java.patch) and [Leaf membership checks](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/work/server/minecraft-patches/features/0239-Use-HashedList-on-WeightedList.patch). Building a table for one draw may cost more than it saves.
+- **F15 Entity buckets**. With only the base type in `ClassInstanceMultiMap`, check the base class and update its list directly. Once a second index exists, restore general updates for all buckets. Compare [Lithium class groups](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/chunk/entity_class_groups/ClassInstanceMultiMapMixin.java). No world entity cache is retained.
+
+### Replay
+
+Use `verify/FoundationProbe.java` in the [build environment](#pg-build) with the same commands as `CodecProbe`, substituting the class and output names. Each endpoint exercises 945 cursor volumes, 150,000 packed and numeric inputs, 10,000 strings, 5,000 deque operations, 5,806 tickets, lists, type indexes and scheduled ticks. The probe loads 20 transformed sites. Map pixels are tested separately in `FoundationTest`. See [timings](#pg-performance).
+
+[Contents](#pg-toc) · [Read this page](wiki/en/foundation7.md)
 
 ---
 
@@ -321,7 +772,7 @@ Collision handling first finds nearby candidates, then determines where a line, 
 
 ### Enabling, checking and rolling back
 
-Follow [Core installation](#pg-core) and place `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar`. Farm and machine interventions can stay disabled. Check `/pulse core` and the [site list](#pg-sites). Full coverage requires both `AABB` and `VoxelShape` to load and match their input and output fingerprints. These counters indicate class transformations, without measuring call frequency.
+Follow [Core installation](#pg-core) and place `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar`. Farm and machine interventions can stay disabled. Check `/pulse core` and the [site list](#pg-sites). Full coverage requires both `AABB` and `VoxelShape` to load and match their input and output fingerprints. These counters indicate class transformations, without measuring call frequency.
 
 To roll back, stop the server, remove the startup argument and restart. Neither `/pulse mode observe` nor `/pulse reload` can undo startup transformations. Verify other agents modifying hit detection or spatial calculations separately.
 
@@ -370,11 +821,11 @@ Compare only within one build. Versions can produce different bytes due to under
 probe_dir=$(mktemp -d)
 javac -proc:none -cp "$PAPER_CP" -d "$probe_dir" verify/GeometryProbe.java
 java -Xverify:all -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/base.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
 cmp "$probe_dir/base.bin" "$probe_dir/core.bin"
 ~~~
 
-Check that Core fingerprints match the selected build. Untransformed runs can also produce identical bytes. For missing classes, check whether the launcher was used alone or runtime dependencies were omitted. The source archive contains original result summaries in `evidence/core/geometry-summary.txt`.
+Check that Core fingerprints match the selected build. Untransformed runs can also produce identical bytes. For missing classes, check whether the launcher was used alone or runtime dependencies were omitted. The source archive contains original result summaries in `evidence/core/6.0.0/geometry-summary.txt`.
 
 ### Checks on a live server
 
@@ -394,7 +845,7 @@ These four changes target item sorters, storage rooms and long dust circuits. Ea
 
 ### Enable and check
 
-Follow the [Core installation guide](#pg-core) to place `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar` and restart the server. The plugin alone leaves these methods unchanged. Let a hopper move items, place and power dust, then check `/pulse core`. The names below identify the changes in the [site list](#pg-sites) and verification results. A fork or a different redstone engine may bypass a method. A successful match says nothing about how often the server uses it.
+Follow the [Core installation guide](#pg-core) to place `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar` and restart the server. The plugin alone leaves these methods unchanged. Let a hopper move items, place and power dust, then check `/pulse core`. The names below identify the changes in the [site list](#pg-sites) and verification results. A fork or a different redstone engine may bypass a method. A successful match says nothing about how often the server uses it.
 
 | Identifier | Work avoided | Example workload |
 | --- | --- | --- |
@@ -504,20 +955,20 @@ For -1 with enough big-endian space, VarInt needs two buffer calls instead of fi
 
 ## Core transformations by method
 
-PulseGuard Core 6.0.0 adds 16 sites across seven groups in each checked build. Each substitution counts once. One algorithm can apply at multiple sites. These counts say nothing about execution frequency, the number of features or time saved.
+This page audits methods in the release JAR. See [mechanisms](#pg-directions) for functionality. Multiple methods or builds can share a single ID. General passes and the seven 6.0 groups are included under previous sites.
 
 ### Identify the build
 
-| ID | Paper build | Target classes | General sites | Seven groups | Total sites | Extra skips |
+| ID | Paper build | Classes | Previous sites | New sites | Total sites | Extra skips |
 |---|---|---|---|---|---|---|
-| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 100 | 104 | 16 | 120 | 0 |
-| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 100 | 104 | 16 | 120 | 0 |
-| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 100 | 104 | 16 | 120 | 0 |
-| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 101 | 105 | 16 | 121 | 0 |
-| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 102 | 107 | 16 | 123 | 1 |
-| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 103 | 110 | 16 | 126 | 1 |
-| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 103 | 110 | 16 | 126 | 1 |
-| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 103 | 110 | 16 | 126 | 1 |
+| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 139 | 120 | 65 | 185 | 1 |
+| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 139 | 120 | 65 | 185 | 1 |
+| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 139 | 120 | 65 | 185 | 1 |
+| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 140 | 121 | 65 | 186 | 0 |
+| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 142 | 123 | 66 | 189 | 1 |
+| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 143 | 126 | 67 | 193 | 1 |
+| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 143 | 126 | 67 | 193 | 1 |
+| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 143 | 126 | 67 | 193 | 1 |
 
 Build links open Paper metadata. Match both version and build number, then look for the ID below. `A–H` includes all eight builds. Class names omit `net.minecraft.`. Identical class, method and target entries share a row. The last column counts substitutions in each listed build. Renamed methods such as `writeOld` and `writeSlow` have separate rows.
 
@@ -769,6 +1220,99 @@ Selected stream queries become loops with early exits. See [Core internals](#pg-
 
 The source archive includes per-build records with full package names under `evidence/core`. Match the build number above to select the correct file.
 
+### 7.0 · mob
+
+[Details and tests](#pg-mob7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `world.entity.ai.sensing.Sensing.<init>` | `M01.sightCapacity` | A–H | 1 |
+| `world.entity.ai.sensing.NearestLivingEntitySensor.doTick` | `M02.stableRanking` | A–H | 1 |
+| `world.entity.ai.attributes.AttributeInstance.calculateValue` | `M03.unmodified` | A–H | 1 |
+| `world.level.pathfinder.PathFinder.findPath` | `M04.pathOrdering` | A–H | 1 |
+| `world.level.pathfinder.BinaryHeap.clear` | `M05.releaseHeap` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.checkNeighbourBlocks` | `M06.hazardTable` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.hasCollisions` | `M07.collisionFunction` | A–H | 1 |
+| `world.phys.shapes.BitSetDiscreteVoxelShape.withFilledBounds` | `M08.voxelRanges` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.firstFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.lastFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.Vec3.projectedOn` | `M10.scalarProjection` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.isFullContainer` | `M11.linearSlots` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.entityInside` | `M12.intakeOverlap` | A–H | 1 |
+| `world.entity.item.ItemEntity.areMergable` | `M13.itemPrefilter` | A–H | 1 |
+
+### 7.0 · world
+
+[Details and tests](#pg-world7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `world.level.biome.BiomeManager.getBiome` | `W01.cornerPrefix` | A–H | 1 |
+| `world.level.biome.Climate$RTree$Node.distance` | `W02.sevenAxes` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.fill` | `W03.replicatedLightFill` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.getHighestLowestSourceY` | `W04.packedLightMaximum` | A–H | 1 |
+| `world.level.chunk.LevelChunkSection.setBlockState` | `W05.identicalSectionWrite` | A–H | 1 |
+| `world.level.chunk.PalettedContainer.count` | `W06.paletteHistogram` | A–H | 1 |
+| `world.level.material.FlowingFluid$SpreadContext.isHole` | `W07.fluidHoleBits` | A–H | 1 |
+| `world.level.block.state.StateHolder.cycle` | `W08.propertySuccessor` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.isInsidePiece` | `W09.pieceMembership` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.calculateBoundingBox` | `W10.pieceEnvelope` | A–H | 1 |
+| `world.level.levelgen.structure.templatesystem.StructureTemplate$Palette.blocks` | `W11.templateHit` | A–H | 1 |
+| `world.level.levelgen.Heightmap.primeHeightmaps` | `W12.heightmapMask` | E–H | 1 |
+
+### 7.0 · network
+
+[Details and tests](#pg-network7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `server.level.ChunkTrackingView.difference` | `N01.columns` | A–H | 1 |
+| `server.level.ChunkTrackingView.containsChunkAround` | `N02.nearest` | F–H | 1 |
+| `network.Utf8String.write` | `N03.ascii` | A–H | 1 |
+| `network.FriendlyByteBuf.writeEnumSet` | `N04.enumMask` | A–H | 1 |
+| `nbt.CompoundTag.sizeInBytes` | `N05.entryCursor` | A–H | 1 |
+| `nbt.CompoundTag.write` | `N05.entryCursor` | A–H | 1 |
+| `nbt.ListTag.copy` | `N06.bulkScalarCopy` | A–H | 1 |
+| `nbt.CompoundTag.getCompoundOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.CompoundTag.getListOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.StringTagVisitor.handleKeyEscape` | `N08.keyGrammar` | A–H | 1 |
+| `nbt.StringTag.quoteAndEscape` | `N09.directQuote` | A–H | 1 |
+| `nbt.StringTagVisitor.visitString` | `N09.directQuote` | A–H | 1 |
+| `nbt.NbtOps.createByteList` | `N10.absoluteRead` | A–H | 1 |
+| `resources.Identifier.toString` | `N11.identifierText` | A–H | 1 |
+| `resources.Identifier.toLanguageKey` | `N12.fusedKey` | A–H | 2 |
+| `nbt.ListTag.write` | `N13.inlineWrapper` | A–H | 1 |
+| `nbt.ByteArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.IntArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.LongArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+
+### 7.0 · foundation
+
+[Details and tests](#pg-foundation7)
+
+| Class and method | Mechanism | Builds | Sites per build |
+|---|---|---|---|
+| `core.Cursor3D.advance` | `F01-carry` | A–H | 1 |
+| `core.SectionPos.blockToSection` | `F02-packedSection` | A–H | 1 |
+| `util.Mth.wrapDegrees` | `F03-degreeRange` | A–H | 2 |
+| `util.Mth.ceillog2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.log2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.smallestEncompassingPowerOfTwo` | `F04-bitLength` | A–H | 1 |
+| `util.ARGB.average` | `F05-colorAverage` | A–H | 1 |
+| `util.StringUtil.stripColor` | `F06-formatMarker` | A–H | 1 |
+| `util.StringUtil.endsWithNewLine` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.lineCount` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.filterText` | `F08-cleanRuns` | A–H | 1 |
+| `core.NonNullList.clear` | `F09-linearClear` | A–H | 1 |
+| `util.ArrayListDeque.copyCount` | `F10-ringSegments` | A–H | 1 |
+| `util.ArrayListDeque.getIndex` | `F10-ringSegments` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.hasScheduledTick` | `F11-emptyTickIndex` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.pack` | `F12-tinyTickSave` | A–H | 1 |
+| `world.level.saveddata.maps.MapItemSavedData$HoldingPlayer.createPatch` | `F13-pixelRows` | A–H | 1 |
+| `util.random.WeightedList$Compact.get` | `F14-prefixWeights` | A–H | 1 |
+| `util.ClassInstanceMultiMap.add` | `F15-baseBucket` | A–H | 1 |
+| `util.ClassInstanceMultiMap.remove` | `F15-baseBucket` | A–H | 1 |
+
 [Contents](#pg-toc) · [Read this page](wiki/en/sites.md)
 
 ---
@@ -800,12 +1344,12 @@ In game, use `/pulse` or its full alias `/pulseguard`. Most server consoles omit
 | `/pulse doctor` | Suggest checks for heap, GC time deltas, chunk loads and generation, isolated spikes and sustained pressure. No changes are applied. |
 | `/pulse incidents` | Show the 12 newest incidents from a 32-entry memory buffer. Covers band changes, burst protection and grouped spikes. Nearby slow ticks may share an entry. |
 | `/pulse report` | Queue a local HTML export under `plugins/PulseGuard/reports/pulse-<epoch-ms>.html`. One write at a time with a shared 10-second cooldown. Check logs for completion. Review names, coordinates and stack details before sharing. |
-| `/pulse core` | Check Core 6.0.0 detection, processed classes, fingerprint mismatches, transformation failures, optimization counts, disabled groups and classes left unchanged by request. Class-load counts cannot establish runtime frequency or time saved. |
+| `/pulse core` | Check Core 7.0.0 detection, processed classes, fingerprint mismatches, transformation failures, optimization counts, disabled groups and classes left unchanged by request. Class-load counts cannot establish runtime frequency or time saved. |
 | `/pulse engine` | Show how to preview offline changes and whether the server exposes generation-state queries. The in-game command is read-only. Changes use the separate utility. |
 
 Reports snapshot module data on the main thread and write locally in the background. The time series holds up to 360 samples, about 30 minutes at a steady 20 TPS. Compare P95, P99, peak and slow-tick share together to spot stalls that a mean may conceal.
 
-Core options apply at startup. To isolate pathfinding and collision changes, use `-Dpulseguard.core.disable=path,collision` alongside `-javaagent:PulseGuard-Core-6.0.0.jar` before `-jar`. Restart and check `/pulse core`. Neither `/pulse mode observe` nor `/pulse reload` changes loaded classes. See the [seven groups](#pg-config) and [installation steps](#pg-core).
+Core options apply at startup. To isolate pathfinding and collision changes, use `-Dpulseguard.core.disable=path,collision,mob` alongside `-javaagent:PulseGuard-Core-7.0.0.jar` before `-jar`. Restart and check `/pulse core`. Neither `/pulse mode observe` nor `/pulse reload` changes loaded classes. See the [eleven groups](#pg-config) and [installation steps](#pg-core).
 
 ### Locating hotspots and checking chunks
 
@@ -950,10 +1494,10 @@ Add the scoreboard tag `pulse.static` only to decorative stands that need no ani
 Run these in a system terminal. Substitute the actual JAR path. `plan` is read-only. Stop the server and back it up before changes. `--offline` is your confirmation that it has stopped. Each `apply` or `undo` takes one lower-case option. The last two examples apply and reverse a change. Use them separately as needed.
 
 ```text
-java -jar plugins/PulseGuard-6.0.0.jar plan
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
-java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 ```
 
 `regions <directory> --offline` samples region metadata read-only. Use a relative path of at most 12 components under the server root ending in `region`, `entities` or `poi`. Links and traversal components are rejected. It examines up to 4,096 directory entries and 64 candidate region files, skipping files larger than 512 MiB. Results show codecs, external references and unreferenced sectors. Those sectors may be reused by future writes, so avoid treating them as reclaimable space.
@@ -1208,7 +1752,7 @@ These built-in checks are independent of `limits.mob-types`. A source stack must
 
 ## Native settings, region sampling and static decorations
 
-PulseGuard 6.0.0 can preview, apply or reverse nine individual native settings on the server host. It can also read a sample of region file headers. In-game decoration commands affect armor stands in the administrator's current chunk. Applying settings, freezing stands and thawing them can leave persistent changes. Switching to observation or removing the JAR does not reverse them. Back up the configuration and world first.
+PulseGuard 7.0.0 can preview, apply or reverse nine individual native settings on the server host. It can also read a sample of region file headers. In-game decoration commands affect armor stands in the administrator's current chunk. Applying settings, freezing stands and thawing them can leave persistent changes. Switching to observation or removing the JAR does not reverse them. Back up the configuration and world first.
 
 ### Offline configuration tool
 
@@ -1217,7 +1761,7 @@ PulseGuard 6.0.0 can preview, apply or reverse nine individual native settings o
 Open a terminal in the **server root**, the directory containing `server.properties` and `config`. Use the server account and its Java environment. The examples assume the original JAR filename. In game, `/pulse engine` only shows help and reports chunk status API support.
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar plan
 ```
 
 `plan` is read-only. Check each file, key, current value and proposed value. Leave matching or customized values alone. Measure the current workload before choosing one change to evaluate.
@@ -1225,7 +1769,7 @@ java -jar plugins/PulseGuard-6.0.0.jar plan
 The following example suits a server where chunk compression is expensive, spare disk space is available and map tools support LZ4. **Stop the server normally and check that the control panel will not restart it.** The `--offline` flag indicates your confirmation that the server is stopped. The utility neither stops the server nor checks for a running instance.
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
 ```
 
 Run `plan` again, review the file diff, then restart and repeat the same workload. Compare CPU usage, disk space and save latency. Substitute another option for `lz4` as needed. Changing one setting at a time makes the results easier to interpret.
@@ -1263,7 +1807,7 @@ Undo records for these two settings are tied to the original file and section. I
 Stop the server again and run the matching option in the same server root to restore its previous value.
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 ```
 
 - Applying a setting creates `.pulseguard-<option>.undo` in the server root with the setting identifier, old and new values and original file digest. Rollback checks the record format and current field value, preserving later edits to other fields. The record cannot restore the entire file or distinguish a field that was changed and later set back to the same value. Keep records on their original server.
@@ -1273,11 +1817,13 @@ java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
 
 ### Read-only region sampling
 
+**P04 Header access order**　Reuse the location table and check record headers and overlaps in physical sector order. Comparisons with the prior algorithm covered 1,000 synthetic tables including overlaps, out-of-range offsets and external flags. This offline change is excluded from server totals.
+
 Run from the server root after a clean shutdown. Select an existing directory for the world and version you use. The two paths below illustrate different layouts. Quote paths containing spaces.
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-6.0.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
 ```
 
 - **Scope**. Use a relative directory inside the server root at most 12 components deep. It must end in `region` for terrain, `entities` for entities or `poi` for points of interest. Absolute paths, `.`, `..` and links are rejected. The tool examines at most 4,096 directory entries and 64 candidates named like `r.-1.2.mca` in filesystem order. The maximum file size is 512 MiB. Skipped candidates count toward the limit. The scan stays in that directory.
@@ -1286,6 +1832,8 @@ java -jar plugins/PulseGuard-6.0.0.jar regions "world/dimensions/minecraft/overw
 - **Decisions**. Mixed Deflate and LZ4 records can result from gradual rewrites. If Deflate is common and profiling shows high compression CPU, test `lz4` independently. If opening and closing files dominates, check handle limits and test `cache`. The sample cannot predict savings for the entire world. For unexpected results, verify shutdown, paths and backups first. This command does not validate NBT integrity, repair files or compact regions.
 
 ### Static decorations
+
+**P05 Repeated positions**　Preview and freeze use 32 slots for exact bubble-column results within one synchronous command, world and chunk. Collisions or other chunks force a read. An exception disables reuse. Thaw builds no table. In a test with 128 stands interleaved across four blocks, bubble checks fell from 128 to four. The same 64 stands qualified. Other state checks still run. Scattered stands may yield few hits.
 
 #### Select and preview
 
@@ -1334,6 +1882,8 @@ Stands already disabled by another plugin without PulseGuard ownership stay unto
 ## Chunk pregeneration
 
 Back up the world and try a small area before opening a new region to players. Pregeneration starts only on an administrator's request. Normal exploration never starts a job. To visit an existing destination, see [Chunk preparation and travel](#pg-travel).
+
+Regional jobs share the traversal order of complete tiles. For a square at (0,0) with radius 128, 64 full tiles cover all but 513 of 66,049 targets. Only those 513 need individual short coordinates. A small directory and shared order table are also required. P02 reduces index construction and retained storage with the same order, checkpoints and coverage.
 
 ### Check coordinates first
 
@@ -1428,6 +1978,8 @@ Before a planned shutdown, pause, check progress and save. After restart, run `r
 
 When several administrators travel to the same established outpost, PulseGuard shares the pending read for their destination chunk. Other plugins can opt into this API. Vanilla `/tp`, existing travel commands from other plugins and [pregeneration](#pg-chunks) keep their own behavior.
 
+P03 reclaims completed or cancelled slots before rejecting a 65th caller. An abandoned read remains available to later callers. If nobody is waiting at completion or timeout, world, chunk and border resolution can be skipped. The cap of 64 live waiters remains unchanged.
+
 ### Travel to an existing location
 
 Run this command in the game as a player with `pulseguard.admin`. The example places your feet at Y 90 in the center of the destination block. Substitute coordinates you have already checked.
@@ -1463,7 +2015,7 @@ PulseGuard holds no permanent chunk cache or plugin loading tickets. `READY` des
 
 #### Declare a dependency
 
-Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-6.0.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
+Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-7.0.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
 
 ```yaml
 depend: [PulseGuard]
@@ -1527,6 +2079,8 @@ In the `ChunkBrokerTest` simulation, 64 requests for a single destination made 1
 
 A fresh `settings.yml` uses `mode: adaptive` with the gameplay controls below disabled. Each feature has its own switch. Review the [configuration](#pg-config) after upgrades because migration can carry earlier settings forward. Servers that rely on vanilla output and timing can leave these controls off and use [Core](#pg-core), [chunk tools](#pg-chunks) and [travel preparation](#pg-travel) independently.
 
+P01 uses a 64-bit set of open drop positions per event. Full and consumed stacks leave future searches. Hashes only select candidate materials. The similarity and original-item checks still apply. Ninety 64-stack comparisons covered the high bit, mixed materials, ineligible items, 16 and 64 caps and identity of retained objects.
+
 ### Try a change safely
 
 1. On a copy of the world, change one feature at a time. Set `mode` to `observe` in the file, enable the feature and run `/pulse reload`. Add case-sensitive world names to `excluded-worlds` as needed.
@@ -1559,6 +2113,8 @@ After warmup, if at least 8 of the latest 20 ticks reach 125 ms, burst protectio
 A score of 2 or 3 adds one chunk of reduction. A score of 4 adds two. This can happen while the global band is NORMAL. Simulation distance affects active entities and farms. The suggested reduction in `/pulse chunks` only applies when its controls are enabled. PulseGuard relinquishes settings changed by another owner. Check `/pulse worlds` for conflicts. Pending world restorations are retried every 1,200 ticks while the world stays loaded.
 
 ### Player network
+
+**P06 Queue rotation and reads**　Runs with `network.enabled`. Rotate existing nodes via Java 21 sequenced views and `putLast`. Moving players skip idle and ping reads. Idle or normal-load cases skip ping reads. Reuse the client distance within one adjustment. On 4,096 fixed inputs, decisions and strike counts matched. Ping reads fell from 4,096 to 1,110 and idle reads from 4,096 to 3,318. These figures count API reads.
 
 With `network.enabled` on, the plugin checks up to 12 players every 5 ticks. The same player is checked at least 60 ticks apart. Each reduction is at most 2 chunks. Only outbound chunk distance changes. The player's simulation and loading radii remain unchanged.
 
@@ -1643,27 +2199,27 @@ Run `plan`, `regions`, `apply` and `undo` from the server root. Before using `--
 1. Record save time, disk traffic, open handles and CPU along one route. After shutdown use the actual world directory in the following commands. The second samples headers only.
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar plan
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
 ```
 
-2. If compression is expensive, Deflate records are common and your map tools are compatible, test `java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline`. If repeated opens dominate and handle limits permit, separately test `java -jar plugins/PulseGuard-6.0.0.jar apply cache --offline`.
+2. If compression is expensive, Deflate records are common and your map tools are compatible, test `java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline`. If repeated opens dominate and handle limits permit, separately test `java -jar plugins/PulseGuard-7.0.0.jar apply cache --offline`.
 3. **Check** the same number of chunk edits and a clean save. After restart verify blocks, containers, entities and backup readability. LZ4 gradually affects newly written records. Compare save latency against disk growth, or file open and close counts against resident memory. Unreferenced sectors in the sample cannot be counted as reclaimable capacity.
-4. **Revert** if space runs out quickly, handles approach the limit, loading fails or latency increases. Stop the server and run `java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline`. Replace `lz4` with `cache` for the file cache trial. Undoing LZ4 affects future writes only. Use the original backup if you need the previous format throughout.
+4. **Revert** if space runs out quickly, handles approach the limit, loading fails or latency increases. Stop the server and run `java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline`. Replace `lz4` with `cache` for the file cache trial. Undoing LZ4 affects future writes only. Use the original backup if you need the previous format throughout.
 
 ### 05　Networking threads run hot and old terrain appears slowly
 
 1. Use `/pulse network` and `/pulse worlds` to identify existing distance management. Fix client view distances, route and proxy chain. Record time until all terrain appears, networking CPU, outgoing traffic and latency. Rule out new terrain generation first.
-2. Run `java -jar plugins/PulseGuard-6.0.0.jar plan` from the server root. Evaluate `send` first for clients with low view distances receiving excess chunks. If many 256–511 byte packets consume compression CPU and bandwidth is available, separately test `java -jar plugins/PulseGuard-6.0.0.jar apply threshold --offline`. If compression of larger packets dominates, run a different trial replacing `threshold` with `compression`.
+2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan` from the server root. Evaluate `send` first for clients with low view distances receiving excess chunks. If many 256–511 byte packets consume compression CPU and bandwidth is available, separately test `java -jar plugins/PulseGuard-7.0.0.jar apply threshold --offline`. If compression of larger packets dominates, run a different trial replacing `threshold` with `compression`.
 3. **Check** both sides of any proxy independently. Test reconnects, world changes, quick turns and missing chunks after arrival. Verify simulation distance and farm output from the same position. Lower networking CPU still counts as a regression if outgoing traffic queues or terrain arrives later.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-6.0.0.jar undo threshold --offline`, substituting the option actually applied. Keep existing settings if bandwidth is already saturated.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo threshold --offline`, substituting the option actually applied. Keep existing settings if bandwidth is already saturated.
 
 ### 06　A busy redstone array must keep precise timing
 
 1. On a copy enable only `telemetry.redstone`. Keep `limits.piston` at 0 and machine actions off. Run `/pulse reload`. After a stable cycle use `/pulse hot redstone` to locate the chunk, then `/pulse inspect world -20 31` on the loaded target. Substitute the coordinates you found.
 2. Keep listeners identical for both trials. Feed the same pulse sequence to copies with and without the [Core startup argument](#pg-core). Use `/pulse core` to check loading and horizontal traversal changes. Horizontal traversal reuses the existing direction order. Site counts cannot predict speedup.
 3. **Check** piston extension and retraction order, observer pulses, comparator output, items delivered by the sorter and P99 in four orientations. Compare each orientation with its own baseline. Hotspot rankings identify where events occurred.
-4. **Revert** if timing changes, items disappear or slow ticks increase. Stop the server, remove `-javaagent:PulseGuard-Core-6.0.0.jar` and restart to verify. Restore the original `telemetry.redstone` value and run `/pulse reload` after diagnosis to remove ongoing listener cost.
+4. **Revert** if timing changes, items disappear or slow ticks increase. Stop the server, remove `-javaagent:PulseGuard-Core-7.0.0.jar` and restart to verify. Restore the original `telemetry.redstone` value and run `/pulse reload` after diagnosis to remove ongoing listener cost.
 
 ### 07　Crowds of entities cross pressure plates, webs or bubble columns
 
@@ -1696,16 +2252,16 @@ java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
 ### 11　Repeated image map refreshes consume CPU
 
 1. Confirm the image plugin calls the server's map color matching API. Keep originals with gradients and transparent regions. Fix resolution, viewer count and refresh count. Measure the first render, later refreshes and heap separately.
-2. Run `java -jar plugins/PulseGuard-6.0.0.jar plan`. Only if `palette` is offered, stop the server and run `java -jar plugins/PulseGuard-6.0.0.jar apply palette --offline`. If already enabled, check whether the image plugin converts colors itself.
+2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan`. Only if `palette` is offered, stop the server and run `java -jar plugins/PulseGuard-7.0.0.jar apply palette --offline`. If already enabled, check whether the image plugin converts colors itself.
 3. **Check** palette colors, transparent regions, text edges and refresh order. Time first cache construction separately from repeated rendering. The lookup table itself takes about 16 MiB, with extra loading and construction costs.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-6.0.0.jar undo palette --offline` if only memory grows, GC increases or images change unexpectedly. Generated cache files remain.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo palette --offline` if only memory grows, GC increases or images change unexpectedly. Generated cache files remain.
 
 ### 12　Login waves repeatedly write the player name cache
 
 1. Confirm that frequent writes actually target `usercache.json`. Separately record time waiting on authentication, player saves and permission databases. Use the same authorized accounts to measure initial login, repeat login and clean shutdown.
-2. Run `java -jar plugins/PulseGuard-6.0.0.jar plan`. If repeating profile lookups after an abnormal exit is acceptable, shut down and run `java -jar plugins/PulseGuard-6.0.0.jar apply usercache --offline`. Start normally, run the test, shut down cleanly and restart to check.
+2. Run `java -jar plugins/PulseGuard-7.0.0.jar plan`. If repeating profile lookups after an abnormal exit is acceptable, shut down and run `java -jar plugins/PulseGuard-7.0.0.jar apply usercache --offline`. Start normally, run the test, shut down cleanly and restart to check.
 3. **Check** whether runtime writes decrease and shutdown remains acceptable. Verify names and UUIDs, inventories, whitelist and permissions. This changes when profile data is cached on disk. Authentication and access control should stay intact.
-4. **Revert** after shutdown with `java -jar plugins/PulseGuard-6.0.0.jar undo usercache --offline` if shutdown slows, forced restarts are common or another component is the bottleneck. A crash can lose new cache records. Undo cannot recover lost entries. Never simulate a crash on production.
+4. **Revert** after shutdown with `java -jar plugins/PulseGuard-7.0.0.jar undo usercache --offline` if shutdown slows, forced restarts are common or another component is the bottleneck. A crash can lose new cache records. Undo cannot recover lost entries. Never simulate a crash on production.
 
 ### Keep an auditable record
 
@@ -1728,7 +2284,9 @@ Retain only reproducible improvements. Check whether gains in one area cost more
 
 ## Configuration and migration
 
-Version 6 stores plugin settings in `plugins/PulseGuard/settings.yml`. Enable features individually, save and use `/pulse reload`. There is no profile selection step. Field names and command arguments are the same in both languages.
+Version 7 stores plugin settings in `plugins/PulseGuard/settings.yml`. Enable features individually, save and use `/pulse reload`. There is no profile selection step. Field names and command arguments are the same in both languages.
+
+Four groups are new in 7.0. Check the [catalog](#pg-directions) when isolating a subsystem. Earlier item sensing belongs to `ai`, full neighbor ranking to `mob`. Use `-Dpulseguard.core.disable=ai,mob` to isolate both. Earlier integer encoding uses `packet`, new tracking differences use `network`. The groups are independent.
 
 ### Upgrading
 
@@ -1772,12 +2330,12 @@ All five job types check these conditions even with `chunks.adaptive` off. Manua
 
 Warmup, bursts and sustained chunk pressure can also pause dispatch. Check `/pulse chunks` for the reason and the [settings reference](#pg-settings) for ranges and validation.
 
-### Seven Core startup switches
+### Eleven Core startup exclusions
 
-The plugin works independently. [Core 6.0.0](#pg-core) attempts all matching changes by default. To isolate a conflict, add `-Dpulseguard.core.disable=group` before `-jar` in your existing launch command. Use commas for multiple groups. This example excludes pathfinding and collision changes.
+The plugin works independently. [Core 7.0.0](#pg-core) attempts all matching changes by default. To isolate a conflict, add `-Dpulseguard.core.disable=group` before `-jar` in your existing launch command. Use commas for multiple groups. This example also excludes mob because that group changes both pathfinding and collision checks.
 
 ~~~sh
-java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=path,collision,mob -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | Group | Core feature |
@@ -1789,10 +2347,14 @@ java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.j
 | `wire` | Redstone |
 | `chunk` | Chunks |
 | `packet` | Outgoing packets |
+| `mob` | [Neighbors, attributes, collisions, paths and hoppers](#pg-mob7) |
+| `world` | [Terrain, sky light, sections, fluids and structures](#pg-world7) |
+| `network` | [Tracking, packets, NBT and identifiers](#pg-network7), independent of `network.enabled` |
+| `foundation` | [Spatial, text, inventory, ticks, maps and weights](#pg-foundation7) |
 
 - Matching an excluded group preserves the **entire original class**, including any other sites in it. Generic optimizations in other classes can still run. Disabling `chunk` leaves manual pregeneration available. Disabling `packet` leaves `network.enabled` unchanged.
 - An unknown group leaves Core inactive for the launch. Check the log and `/pulse core` for disabled groups, retained classes, fingerprint mismatches and errors.
-- Restart fully after changing exclusions. Remove `-Dpulseguard.core.disable=…` to restore defaults. To turn Core off completely, also remove `-javaagent:PulseGuard-Core-6.0.0.jar`. Plugin reloads and mode changes leave startup switches untouched.
+- Restart fully after changing exclusions. Remove `-Dpulseguard.core.disable=…` to restore defaults. To turn Core off completely, also remove `-javaagent:PulseGuard-Core-7.0.0.jar`. Plugin reloads and mode changes leave startup switches untouched.
 
 ### Checking redstone activity alone
 
@@ -1909,26 +2471,26 @@ Separate administrator actions have their own controls. Use `/pulse pregen pause
 
 ## Compatibility and verification
 
-PulseGuard 6.0.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](#pg-core) bundles privately namespaced ASM 9.9.1.
+PulseGuard 7.0.0 was built with JDK 25 and targets Java 21 bytecode. [Paper recommends](https://docs.papermc.io/paper/getting-started/) Java 21 for 1.21.11 and Java 25 for the 26.x builds below. The plugin has no required companion plugins. Optional [Core](#pg-core) bundles privately namespaced ASM 9.9.1.
 
 ### Builds checked
 
-| ID | Paper build | Target classes | General sites | Seven groups | Total sites | Extra skips |
+| ID | Paper build | Classes | Previous sites | New sites | Total sites | Extra skips |
 |---|---|---|---|---|---|---|
-| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 100 | 104 | 16 | 120 | 0 |
-| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 100 | 104 | 16 | 120 | 0 |
-| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 100 | 104 | 16 | 120 | 0 |
-| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 101 | 105 | 16 | 121 | 0 |
-| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 102 | 107 | 16 | 123 | 1 |
-| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 103 | 110 | 16 | 126 | 1 |
-| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 103 | 110 | 16 | 126 | 1 |
-| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 103 | 110 | 16 | 126 | 1 |
+| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 139 | 120 | 65 | 185 | 1 |
+| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 139 | 120 | 65 | 185 | 1 |
+| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 139 | 120 | 65 | 185 | 1 |
+| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 140 | 121 | 65 | 186 | 0 |
+| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 142 | 123 | 66 | 189 | 1 |
+| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 143 | 126 | 67 | 193 | 1 |
+| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 143 | 126 | 67 | 193 | 1 |
+| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 143 | 126 | 67 | 193 | 1 |
 
 Select a version to open the Paper build metadata. G and H are separate 26.4.1 alpha and beta builds. Each row covers a complete offline check with all groups enabled. General sites cover enums, horizontal loops, events, hashing and short-circuit queries. Totals count code substitutions. See the [method index](#pg-sites).
 
-### Coverage of the seven new groups
+### Eleven groups with startup exclusions
 
-All eight builds have the same site counts for the seven groups below. Actual use depends on the workload. A packet, for instance, may need no long integer encoding. Use `/pulse core` to check the groups loaded so far.
+This table counts code sites per build. The [new catalog](#pg-directions) groups mechanisms. The first seven groups continue from 6.0. See [startup exclusions](#pg-core).
 
 | Group | Sites per build | Operations and details |
 |---|---|---|
@@ -1939,13 +2501,18 @@ All eight builds have the same site counts for the seven groups below. Actual us
 | `wire` | 2 | [Redstone](#pg-hopperwire) wire connections and neighboring conductors |
 | `chunk` | 2 | [Chunk storage](#pg-networkio) unpacking and palette re-encoding |
 | `packet` | 4 | [Packet encoding](#pg-networkio) for variable-length integers, lengths and fixed-width bit sets |
+| `mob` | 14 | [Entities and paths](#pg-mob7) |
+| `world` | 11–12 | [World and light](#pg-world7) |
+| `network` | 19–20 | [Tracking and codecs](#pg-network7) |
+| `foundation` | 21 | [Shared algorithms](#pg-foundation7) |
 
 ### Interpreting verification results
 
-- Independent builds against eight Paper API artifacts each produced 104 classes matching the release JAR byte for byte. 179 JUnit tests passed across 26 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
+- Independent builds against eight Paper API artifacts each produced 106 classes matching the release JAR byte for byte. 239 JUnit tests passed across 33 groups, covering configuration migration, listener reloads, cancellation, permissions, chunk scheduling and bytecode transformations.
 - JDK 25 loaded the actual Core and each build’s Paper classes, then resolved declared methods for the target classes. Build A also passed on Java 21. Linked class totals matched every row, with zero transformation errors and zero missing dependencies.
-- Dependency resolution on E–H also loaded `net.minecraft.world.level.levelgen.feature.Feature`. Its bytes differed from the fingerprint for earlier builds. Core left the original class intact. This class falls outside the target lists for E–H, accounting for one extra skip per row.
+- A–C load an extra `Vec2` without the later `hashCode` method. E–H load a `Feature` variant without the earlier loop. These dependencies fall outside each target list and keep their original bytes. D has no extra skip.
 - A and H each ran a baseline JVM and a JVM with Core. Per build, `GeometryProbe` checked 100,000 geometry inputs. `CodecProbe` covered 600,022 integer encodings, 513 fixed-width bit sets, 320 packed arrays and eight palette translations of 4,096 entries each. Output digests matched within each build for both probes. See [collision](#pg-collision) and [codecs](#pg-networkio) for replay instructions.
+- A and H also ran `FoundationProbe`, `ProbeWorld`, `MobProbe` and `NetworkProbe` with and without the 7.0 agent. Some fixtures simulate state in memory. See [measurements](#pg-performance).
 - These checks did not start the Paper main process or simulate multiplayer load. B–G received linkage checks. The two sample comparisons above cover only A and H.
 
 ### Checking a deployment and rolling back
@@ -1966,11 +2533,42 @@ Unlisted historical and future builds require separate checks. Folia is unsuppor
 
 ## Performance experiments
 
+**Scope**　F07 / F09 are conditional paths excluded from the 51. See the [catalog](#pg-directions) for caller and input limitations.
+
 The results distinguish isolated calls using real Paper classes from simulated scheduling and live deployment. No multiplayer load test ran. Results apply to the stated local JVM and inputs.
 
-### Isolated timings with real Paper methods
+### Measurements for 7.0
 
-Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB heap. Three fresh JVMs per condition in baseline, Core, Core, baseline, baseline, Core order. Each process warms up eight batches and takes the median of eleven measured batches. The table reports the median of those three process medians. Checksums matched throughout. Raw samples are in `evidence/core/*.cost`.
+Real implementation classes from Paper 26.4.1 #90 beta, JDK 25.0.5.1, 384 MiB fixed heap. Six fresh JVMs in baseline, Core, Core, baseline, baseline, Core order. Each process warmed up for eight batches, then measured eleven. Each cell reports the median of the three process medians. Per-row checksums matched across all six runs. Raw samples are in `evidence/core/*.cost` and inputs in `verify/MethodCosts.java`.
+
+| Workload | Operations per batch | Baseline ns/op | Core ns/op |
+|---|---|---|---|
+| F01 Traverse one cuboid | 3,000 | 1,293.67 | 755.10 |
+| F07 Count lines | 80,000 | 236.82 | 45.60 |
+| F09 Fill and clear 1,024 dynamic entries | 700 | 127,091.00 | 1,547.29 |
+| 8 weights, control | 120,000 | 6.93 | 3.79 |
+| 16 weights, control | 120,000 | 9.45 | 5.91 |
+| F14 Pick from 256 weights | 120,000 | 38.71 | 33.68 |
+
+- F01 visits (−2, 2, 3) through (X, 8, 10), varying X from 5 to 15. F07 mixes CRLF, LF and a Unicode line separator.
+- F09 inserts the same object reference repeatedly, then clears the list. This emphasizes repeated front removal. Fixed-size chests take a different path.
+- F14 draws reproducible tickets from prebuilt equal-weight tables. Construction is excluded. Binary search starts at 128 entries. The 8- and 16-entry controls still use linear search. Timing differences there cannot be attributed to binary search. Small inputs, JIT and scheduling may affect measurements.
+- [Neighbor ordering](#pg-mob7) reduced distance calls from 7,162 to 500 on a fixed synthetic input of 500 candidates. [Pregeneration](#pg-features) at center (0, 0) with square radius 128 covers 66,049 targets and stores just 513 individual edge positions plus a directory and shared table. Order, checkpoints and target count are unchanged.
+- No server ran for these measurements. Player latency, TPS and MSPT are unmeasured. See [build and verification](#pg-build) for the scope of endpoint comparisons and synthetic tests.
+
+#### Replaying the 7.0 timing run
+
+Run in a built source tree. Set `PAPER_CP` to the implementation classes, API and dependencies of the same build. This example uses Bash. Use semicolons for classpath separators on Windows. Compare checksums before timings, using multiple fresh processes.
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/probe verify/MethodCosts.java
+java -Xms384m -Xmx384m -cp "build/probe:$PAPER_CP" MethodCosts
+java -Xms384m -Xmx384m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" MethodCosts
+~~~
+
+### 6.0 archive · Isolated timings with real Paper methods
+
+Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB heap. Three fresh JVMs per condition in baseline, Core, Core, baseline, baseline, Core order. Each process warms up eight batches and takes the median of eleven measured batches. The table reports the median of those three process medians. Checksums matched throughout. Raw samples are in `evidence/core/6.0.0/*.cost`.
 
 | Input | Paper ns/op | Core ns/op |
 |---|---|---|
@@ -1998,7 +2596,7 @@ Paper 26.4.1 #90 beta implementation classes, JDK 25.0.5.1 and a fixed 384 MiB h
 | [Selection](#pg-chunks) | Radius 8 contains 289 square targets, 197 inside the circle and 148 excluding radius 4 | Disk latency and dependent chunks |
 | [Packets and sections](#pg-networkio) | Before and after SHA-256 matched within each endpoint build | Real logins, protocol plugins, Anti-Xray and throughput |
 
-### Allocations in real classes
+### 6.0 archive · Allocations in real classes
 
 Paper 26.4.1 #90 beta runtime classes, JDK 25.0.5.1, separate process per condition, 256 MiB initial and maximum heap, default JIT. The test builds 4,096 inputs from seed 12052026 and warms up with 12 rounds of 250,000 calls. Each of seven measured rounds invokes hashCode 1,000,000 times. The table reports median current-thread allocation. An accumulated hash is published to a volatile field and compared.
 
@@ -2016,10 +2614,10 @@ The source file `verify/Workload.java` needs the corresponding runtime classes a
 ~~~sh
 javac -proc:none -cp "$PAPER_CP" -d build/probe verify/Workload.java
 java -Xms256m -Xmx256m -cp "build/probe:$PAPER_CP" Workload color
-java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
+java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
 ~~~
 
-Repeat both java commands with `vec` in place of `color`. Check equal hashes and transformations of 0 before and at least 1 after. The test stops if ThreadMXBean allocation counters are unsupported. See `evidence/core/*.perf` for all seven readings.
+Repeat both java commands with `vec` in place of `color`. Check equal hashes and transformations of 0 before and at least 1 after. The test stops if ThreadMXBean allocation counters are unsupported. See `evidence/core/6.0.0/*.perf` for all seven readings.
 
 ### Semantics and scheduling
 
@@ -2041,11 +2639,24 @@ Repeat both java commands with `vec` in place of `color`. Check equal hashes and
 
 ## Server optimization research and trade-offs
 
-The 6.0 research index `research.tsv` lists 43 text snapshots across 12 projects, including commit, path, link and SHA-256. The 5.0 selection of 40 files across seven projects is in `research-v5.tsv`. Repositories can overlap. The reviewed third-party optimizers were studied as text only. Public descriptions of four commercial products do not establish how their private code works.
-
 Source links pin commits and line ranges. Other branches or Paper builds may already include similar changes. No fork or mod installation is required. The review used public static files and product descriptions. No third-party plugin was run or paid binary inspected for this review.
 
-### What the new source review changed
+### Code choices in 7.0
+
+The new `research.tsv` records 30 pinned text files across six projects. The implementation was checked against local Paper classes. Commercial references remain limited to public information.
+
+| Review | Adopted approach | Behavioral boundary |
+|---|---|---|
+| Leaf, Lithium and Moonrise entity paths | [Ranking, heap cleanup and bit sets](#pg-mob7) | Preserve tie order and collision shapes |
+| C2ME, Moonrise and Lithium terrain | [Corner prefixes, sky light words and histograms](#pg-world7) | No third-party native code or changes to seeds and random calls |
+| Paper, Leaf and Velocity data paths | [View differences, buffers and tags](#pg-network7) | Compare callback order and full output bytes |
+| Lithium, Leaf and Paper collections, maps and ticks | [Local algorithms](#pg-foundation7) | Keep the queue and isolate viewer-specific pixels |
+
+Previous work follows and is excluded from new feature totals.
+
+### Source review for 6.0
+
+The 6.0 research index `research-v6.tsv` lists 43 text snapshots across 12 projects, including commit, path, link and SHA-256. The 5.0 selection of 40 files across seven projects is in `research-v5.tsv`. Repositories can overlap. The reviewed third-party optimizers were studied as text only. Public descriptions of four commercial products do not establish how their private code works.
 
 | Projects | Cost explored | Decision |
 |---|---|---|
@@ -2189,9 +2800,9 @@ A fresh install leaves simulation intact. It starts no generation task and freez
 
 ### How do I isolate a Core change?
 
-Keep `-javaagent:PulseGuard-Core-6.0.0.jar` and add `-Dpulseguard.core.disable=path,collision` before `-jar`. Restart and check `/pulse core` for the pathfinding and collision exclusions. Valid names are `ai`, `path`, `collision`, `hopper`, `wire`, `chunk` and `packet`. Narrow the comparison to one group at a time with the same world, plugins and actions.
+Keep `-javaagent:PulseGuard-Core-7.0.0.jar` and add `-Dpulseguard.core.disable=path,collision,mob` before `-jar`. Restart and check `/pulse core` for the path, collision and mob exclusions. Valid names are `ai`, `path`, `collision`, `hopper`, `wire`, `chunk`, `packet`, `mob`, `world`, `network` and `foundation`. Narrow the comparison to one group at a time with the same world, plugins and actions.
 
-- A disabled group retains each matching class in full. Other site counts in that class can also decrease. Exclusion counts increase only as matching classes load. Generic changes in other classes can still apply with all seven groups excluded.
+- A disabled group retains each matching class in full. Other site counts in that class can also decrease. Exclusion counts increase only as matching classes load. Generic changes in other classes can still apply with all eleven groups excluded.
 - If the log shows `Unknown disabled group`, the invalid name left Core inactive for this launch. Fix the spelling or remove `-Dpulseguard.core.disable=…` and restart. Neither `/pulse reload` nor `observe` reloads the JVM agent. See [startup switches](#pg-config).
 
 ### Where did profiles go?
@@ -2234,12 +2845,13 @@ Use the PulseGuard directory in the source archive as the project root. Requirem
 ~~~sh
 gradle clean test jar coreClasses
 python verify/pack_core.py
-python verify/check.py --jar build/libs/PulseGuard-6.0.0.jar
+python verify/check.py --jar build/libs/PulseGuard-7.0.0.jar
 python verify/build_wiki.py wiki Wiki.html
 python verify/build_readme.py wiki .
+python verify/check_directions.py
 ~~~
 
-- `build/libs/PulseGuard-6.0.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-6.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
+- `build/libs/PulseGuard-7.0.0.jar` is the plugin and offline tool. `build/libs/PulseGuard-Core-7.0.0.jar` is optional. Packaging verifies the pinned digests of ASM, ASM Tree and ASM Analysis 9.9.1 from the Gradle cache and relocates them into a private namespace. The BSD notice is included.
 - `verify/check.py` verifies pinned API and compilation dependencies and compares the plugin class by class. It does not check running worlds. Different compiler or dependency versions can affect fingerprints.
 - `verify/build_wiki.py` turns paired Markdown files into one bilingual HTML file. Keep matching file names, heading levels and order across translations. Page order comes from `wiki/order.txt`.
 
@@ -2265,14 +2877,36 @@ Set `PAPER_CP` to a matching Paper implementation, API and runtime dependency cl
 probe_dir=$(mktemp -d)
 javac -proc:none --release 21 -cp "$PAPER_CP" -d "$probe_dir" verify/CodecProbe.java verify/TestPaths.java
 java -Xverify:all -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/plain.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/core.bin"
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/core.bin"
 cmp "$probe_dir/plain.bin" "$probe_dir/core.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" TestPaths
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" TestPaths
 ~~~
 
-`CodecProbe` should move from `packet=0 chunk=0` to `packet=4 chunk=2`. `TestPaths` should show 12 checks and one path transformation. Run it again without the agent as well. See [geometry checks](#pg-collision) for `GeometryProbe` and [timing and allocation](#pg-performance) for `Costs` and `Workload`. On Windows run `verify/hopperwire/Compare.ps1 -PaperClasspath $env:PAPER_CP -CoreJar build/libs/PulseGuard-Core-6.0.0.jar`. Separate JVMs compare digests using in-memory blocks and containers without a world.
+`CodecProbe` should move from `packet=0 chunk=0` to `packet=4 chunk=2`. `TestPaths` should show 12 checks and one path transformation. Run it again without the agent as well. See [geometry checks](#pg-collision) for `GeometryProbe` and [timing and allocation](#pg-performance) for `Costs` and `Workload`. On Windows run `verify/hopperwire/Compare.ps1 -PaperClasspath $env:PAPER_CP -CoreJar build/libs/PulseGuard-Core-7.0.0.jar`. Separate JVMs compare digests using in-memory blocks and containers without a world.
 
-In `evidence/core` see `.check` for linkage, `.probe` for binary comparisons, `.paths` for node checks, `.cost` for timings and `hopperwire.txt` for the inventory and dust fixtures. These programs run separately from the plugin.
+In `evidence/core` see `.check` for linkage, `.probe` for binary comparisons, `.paths` for node checks, `.cost` for timings and `*-hopper.compare` for the inventory and dust fixtures. These programs run separately from the plugin.
+
+### Auditing the 51 entries
+
+`verify/check_directions.py` checks 51 unique IDs in both Wiki languages and READMEs, deduplicates the inspected sites by ID and checks JVM linkage counts per build. Plugin tests cover P01–P03, P05 and P06 through merge order, pregeneration coordinates and resume points, cancellation and slot reuse, decorations and player rotation. The script verifies consistency of recorded evidence. Repeating bytecode checks requires matching server classes.
+
+| Program | Isolated runtime class comparisons |
+|---|---|
+| `MobProbe` | 101,365 cases at each endpoint. See [entities](#pg-mob7) for inputs and mocked world state |
+| `ProbeWorld` | 12 groups including 80,000 biome coordinates. W12 is absent on the old endpoint. See [world](#pg-world7) |
+| `NetworkProbe` | 2,048 views, 195 ASCII cases, 131,072 enum cases and 512 NBT groups per endpoint. Another 65,536 rectangles on the newer one. See [network](#pg-network7) |
+| `FoundationProbe` | 945 cuboids, 150,000 numeric and color inputs, 10,000 text cases, 5,000 queue cases and 5,806 weighted tickets, among others. Map pixels use synthetic tests. See [foundations](#pg-foundation7) |
+
+Check the transformation counters as well as the matching outputs in `evidence/core/*-MobProbe.compare`, `*-ProbeWorld.compare` and `*.probe`. These checks did not start the Paper main loop. See [measurements](#pg-performance) for `MethodCosts` parameters, warmup and raw samples.
+
+#### Static caller inspection
+
+Use the project's ASM 9.9.1 dependency. In Bash set `ASM_JAR` to the ASM core library, `PAPER_IMPL` to the verified implementation JAR and `API_ID` to the api field in `evidence/core/release-report.json`. The program only parses bytes. Counts group overloads by name and may include interface dispatch that never executes. Reflection and external plugin calls are absent.
+
+~~~sh
+javac -proc:none --release 21 -cp "$ASM_JAR" -d build/probe verify/Callers.java
+java -cp "build/probe:$ASM_JAR" Callers "$PAPER_IMPL" "evidence/core/$API_ID.txt"
+~~~
 
 [Contents](#pg-toc) · [Read this page](wiki/en/build.md)
 
@@ -2282,14 +2916,21 @@ In `evidence/core` see `.check` for linkage, `.probe` for binary comparisons, `.
 
 ## Release notes and upgrades
 
-6.0.0 keeps the 4.x and 5.x single settings file and commands. Upgrades retain existing interventions. Keep old JARs, launch arguments and configuration backups. Test with a world copy first.
+7.0.0 keeps the 4.x through 6.x single settings file and commands. Upgrades retain existing interventions. Keep old JARs, launch arguments and configuration backups. Test with a world copy first.
+
+### 7.0.0
+
+- [51 new server optimizations](#pg-directions), with 50 or 51 per checked build. P01–P03, P05 and P06 run in the plugin. Offline P04 and eight conditional changes are listed separately. No added profiles or continuous monitoring tasks.
+- 13 [entity and path](#pg-mob7), 9 [world and section](#pg-world7), 12 [packet and encoding](#pg-network7) and 12 [common algorithm](#pg-foundation7) optimizations. Each new group can be excluded at startup.
+- Upgrade the plugin and Core together, retaining `settings.yml` and checkpoints. Test tracking edges, maps, mob behavior, item totals and generation on a copy. See [rollback](#pg-core).
+- [Measurements](#pg-performance) separate new results and historical evidence, including microbenchmarks, skipped classes and replay tools.
 
 ### 6.0.0
 
 - [Entity AI and paths](#pg-brainpaths) add on-demand visible item selection, single activity lookup and linear reconstruction. [Collision](#pg-collision) reduces rejected projection work, redundant boolean sweep searches and temporary vectors.
 - [Hoppers and redstone](#pg-hopperwire) gain early mixed-slot returns, receiver scan elimination, conductor reuse and dust shape reuse.
 - [Section and protocol code](#pg-networkio) adds packed extraction, ID reuse, wide writes, length calculation and bitset copy elimination. `/pulse core` reports seven new groups with startup exclusions.
-- [Pregeneration](#pg-chunks) gains `circle` and `ring`. The round `PG6D` checkpoint requires 6.0. Complete or separately back up the task before downgrading. Square checkpoints remain compatible.
+- [Pregeneration](#pg-chunks) gains `circle` and `ring`. The round `PG6D` checkpoint requires 6.0 or later. Complete or separately back up the task before downgrading. Square checkpoints remain compatible.
 - Both language editions, the offline Wiki, verification programs and [benchmark records](#pg-performance) are updated.
 
 ### 5.0.0
@@ -2305,7 +2946,7 @@ In `evidence/core` see `.check` for linkage, `.probe` for binary comparisons, `.
 
 ### Upgrade steps
 
-1. Save pre-generation and export reports to keep. Stop Paper, back up worlds and settings, move the old plugin out of plugins and install the 6.0.0 plugin.
+1. Save pre-generation and export reports to keep. Stop Paper, back up worlds and settings, move the old plugin out of plugins and install the 7.0.0 plugin.
 2. If using Core, replace its file and argument together. Avoid loading two versions. Remove the argument to opt out. Keep `settings.yml` and check active modules.
 3. Start normally and check `/pulse status`, `/pulse core` and `/pulse worlds`. Verify machines, protections, travel and output using the [field guide](#pg-fieldguide). Disable Core first if issues appear.
 4. Stop the server to revert binaries. Native settings and frozen decor require separate reversals. Generated terrain survives restarts. See [uninstall](#pg-faq).

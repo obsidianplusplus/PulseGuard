@@ -1,11 +1,42 @@
 # 性能实验与复现
 [简体中文](../zh-CN/performance.md) · [English](../en/performance.md)
 
+**适用范围**　F07 / F09 仅作条件路径展示，未计入 51 项。调用入口或触发条件的限制见[排除说明](directions.md)。
+
 本页把实际 Paper 类的独立实验、模拟调度和实服验收分开记录。尚未运行多人服务器压测。结果只说明指定调用在本机、指定 JVM 和输入下的表现。
 
-## 真实 Paper 方法的独立计时
+## 7.0 的实测结果
 
-用 26.4.1 #90 beta 实现类、JDK 25.0.5.1 和固定 384 MiB 堆。每个条件启动三个独立 JVM，执行顺序为原版、Core、Core、原版、原版、Core。每个进程先预热八轮，再取十一轮每次调用耗时的中位数，表格取三个进程中位数的中位数。各项累积校验值均一致。原始记录在源码包 `evidence/core/*.cost`。
+使用 Paper 26.4.1 #90 beta 的实际实现类，JDK 25.0.5.1，初始与最大堆各 384 MiB。按原始、Core、Core、原始、原始、Core 的顺序启动六个独立进程。每个进程预热 8 轮，测量 11 轮，先取进程内中位数，再取同一条件下三个进程的中位数。每行的累积校验值在六次运行中都相同。原始读数和输入分别见 `evidence/core/*.cost` 和 `verify/MethodCosts.java`。
+
+| 场景 | 每轮次数 | 原始 ns/次 | Core ns/次 |
+|---|---|---|---|
+| F01 遍历一个长方体 | 3,000 | 1,293.67 | 755.10 |
+| F07 多行文本行数 | 80,000 | 236.82 | 45.60 |
+| F09 动态列表填入 1,024 项再清空 | 700 | 127,091.00 | 1,547.29 |
+| 8 项权重表，对照 | 120,000 | 6.93 | 3.79 |
+| 16 项权重表，对照 | 120,000 | 9.45 | 5.91 |
+| F14 从 256 项权重表抽取 | 120,000 | 38.71 | 33.68 |
+
+- F01 每次从 (−2, 2, 3) 遍历到 (X, 8, 10)，X 在 5–15 之间变化。F07 输入包含 CRLF、LF 和 Unicode 行分隔符。
+- F09 反复放入同一个对象引用并清空。这里刻意放大了从头部逐项删除的开销。固定大小箱子不走这条路径，不能把表中倍数套到普通箱子。
+- F14 使用已建好的等权表和可重复的随机票号，不含建表开销。仅 128 项及以上走二分。8 项和 16 项仍走线性查找，计时差异不能归给二分。小输入、JIT 和系统调度都可能影响结果。
+- [邻居排序](mob7.md)在 500 个合成候选的固定输入上，测距调用从 7,162 次降到 500 次。[预生成](features.md)在中心 (0, 0)、半径 128 的方形范围内，66,049 个目标只需单独保存 513 个边缘位置，另有区域目录和共用表。目标数、顺序及检查点保持一致。
+- 计时没有启动服务器，没有测量玩家延迟、TPS 或 MSPT。两个端点的实际类对照和合成测试各有范围，详见[构建与复核](build.md)。
+
+### 重放本轮计时
+
+在已构建的源码目录运行。`PAPER_CP` 要包含同一构建的实现类、API 与运行依赖。下例为 Bash。Windows 的类路径分隔符使用分号。先检查校验值，再比较多个独立进程的时间。
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/probe verify/MethodCosts.java
+java -Xms384m -Xmx384m -cp "build/probe:$PAPER_CP" MethodCosts
+java -Xms384m -Xmx384m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" MethodCosts
+~~~
+
+## 6.0 历史记录 · 真实 Paper 方法的独立计时
+
+用 26.4.1 #90 beta 实现类、JDK 25.0.5.1 和固定 384 MiB 堆。每个条件启动三个独立 JVM，执行顺序为原版、Core、Core、原版、原版、Core。每个进程先预热八轮，再取十一轮每次调用耗时的中位数，表格取三个进程中位数的中位数。各项累积校验值均一致。原始记录在源码包 `evidence/core/6.0.0/*.cost`。
 
 | 输入 | 原版 ns/次 | Core ns/次 |
 |---|---|---|
@@ -33,7 +64,7 @@
 | [选区](chunks.md) | 半径 8 从方形 289 个目标缩小到圆形 197 个，排除半径 4 后剩 148 个 | 实际磁盘耗时和依赖区块 |
 | [网络与区块](networkio.md) | 两端同版本原始与变换输出文件 SHA-256 一致 | 真实登录、协议插件、反矿透和吞吐量 |
 
-## 实际类的分配实验
+## 6.0 历史记录 · 实际类的分配实验
 
 使用 Paper 26.4.1 #90 beta 的实际类，JDK 25.0.5.1，每个条件在独立进程运行。堆初始和上限均为 256 MiB，保留默认 JIT。预先生成 4,096 个输入，随机种子 12052026，预热 12 轮各 250,000 次。随后每轮执行 1,000,000 次 hashCode，记录七轮当前线程分配字节的中位数。最终累积哈希写入 volatile 变量并核对。
 
@@ -51,10 +82,10 @@
 ~~~sh
 javac -proc:none -cp "$PAPER_CP" -d build/probe verify/Workload.java
 java -Xms256m -Xmx256m -cp "build/probe:$PAPER_CP" Workload color
-java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
+java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
 ~~~
 
-两条 java 命令里的 `color` 都替换为 `vec` 后再试。核对 hash 相同、原始 transformations 为 0、启用后至少为 1。ThreadMXBean 不支持分配计数时实验会停止。源码包 `evidence/core/*.perf` 包含原始七轮读数。
+两条 java 命令里的 `color` 都替换为 `vec` 后再试。核对 hash 相同、原始 transformations 为 0、启用后至少为 1。ThreadMXBean 不支持分配计数时实验会停止。源码包 `evidence/core/6.0.0/*.perf` 包含原始七轮读数。
 
 ## 行为与调度对照
 

@@ -1,3 +1,3 @@
 1.21.11-R0.1-SNAPSHOT GeometryProbe BASE = CORE SHA256 4254CF6389D6B5C68575E705000657D6595AA9F7160F816934CABF89C10E9123
-[PulseGuard Core 6.0.0] Startup checks enabled for 113 class names. See /pulse core.
+[PulseGuard Core 7.0.0] Startup checks enabled for 153 class names. See /pulse core.
 GeometryProbe rows=100000 clips=4357 sweeps=8354 nearest=98803

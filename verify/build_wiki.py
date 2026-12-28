@@ -18,7 +18,7 @@ import sys
 import unicodedata
 from urllib.parse import unquote, urlsplit
 
-VERSION = "6.0.0"
+VERSION = "7.0.0"
 LANGS = ("zh-CN", "en")
 WARNINGS: set[str] = set()
 ICON = {

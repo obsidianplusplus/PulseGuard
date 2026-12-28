@@ -24,12 +24,12 @@
 | `/pulse doctor` | 按堆、GC 时间增量、区块载入与新建、孤立慢峰和持续过载给出建议。建议不会自动执行。 |
 | `/pulse incidents` | 倒序显示最近 12 条异常，内存最多保留 32 条。包括负载切换、短时保护和分组慢峰。相邻慢 tick 可能合并。 |
 | `/pulse report` | 排队写入 `plugins/PulseGuard/reports/pulse-<毫秒时间戳>.html`。全服同时只写一份，冷却 10 秒，结果看日志。报告含世界名、坐标和可能的调用栈，分享前先检查。 |
-| `/pulse core` | 查看 Core 6.0.0 是否启动、类处理数、指纹不符、转换异常、各类优化点、启动排除组及因此保留的原类数。数字在类加载时累计，无法直接换算为运行次数或节省的毫秒。 |
+| `/pulse core` | 查看 Core 7.0.0 是否启动、类处理数、指纹不符、转换异常、各类优化点、启动排除组及因此保留的原类数。数字在类加载时累计，无法直接换算为运行次数或节省的毫秒。 |
 | `/pulse engine` | 显示离线工具预览命令与当前服务端是否支持区块生成状态查询。此游戏指令只读，实际配置修改由独立命令完成。 |
 
 报告先在主线程复制模块快照，再异步写入本地。曲线最多保留 360 个采样点。在 20 TPS 且连续运行时约覆盖 30 分钟。检查长尾卡顿应同时看 P95、P99、峰值和慢 tick 比例，单看均值容易漏掉短暂停顿。
 
-Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar` 之前并列使用 `-Dpulseguard.core.disable=path,collision` 与 `-javaagent:PulseGuard-Core-6.0.0.jar`，重启后用 `/pulse core` 核对。`/pulse mode observe` 和 `/pulse reload` 均不会改变已加载的类。查看[七个可排除组](config.md)及[安装步骤](core.md)。
+Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar` 之前并列使用 `-Dpulseguard.core.disable=path,collision,mob` 与 `-javaagent:PulseGuard-Core-7.0.0.jar`，重启后用 `/pulse core` 核对。`/pulse mode observe` 和 `/pulse reload` 均不会改变已加载的类。查看[十一个可排除组](config.md)及[安装步骤](core.md)。
 
 ## 查找热点与核实区块
 
@@ -174,10 +174,10 @@ Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar
 以下命令在系统终端运行。用实际文件名替换 JAR 路径。`plan` 只读。操作前停服并备份，`--offline` 表示操作者已确认停服。每次 `apply` 或 `undo` 只接收一个小写选项。示例后两行分别是应用和回退，按需要执行。
 
 ```text
-java -jar plugins/PulseGuard-6.0.0.jar plan
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
-java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 ```
 
 `regions <目录> --offline` 只读抽查区域元数据。使用服务器根目录内、最多 12 层且以 `region`、`entities` 或 `poi` 结尾的相对路径，不接受链接或路径跳转。最多浏览 4096 个目录项、64 个候选区域文件，单个超过 512 MiB 跳过。结果包括压缩类型、外部引用和未引用扇区。未引用扇区可供后续写入复用，不宜直接当作可释放空间。

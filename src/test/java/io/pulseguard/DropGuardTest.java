@@ -216,4 +216,43 @@ class DropGuardTest {
         @Override public boolean isInvulnerable() {return false;}
         @Override public int getHealth() {return 5;}
     }
+
+    @Test void indexedRecipientsMatchWholeDonorReferenceIncludingBit63(){
+        var yaml=new YamlConfiguration();
+        yaml.set("drops.max-event-stacks",64);
+        var large=new DropGuard(yaml,Set.of());
+        var r=new Random(28732);
+        Material[] types={Material.BONE,Material.ARROW,Material.STRING,Material.ENDER_PEARL,
+                Material.ROTTEN_FLESH,Material.DIAMOND,Material.GUNPOWDER};
+        for(int trial=0;trial<90;trial++){
+            large.tick(trial+1,Governor.Band.BUSY,true);
+            List<ItemStack> input=new ArrayList<>(),survivors=new ArrayList<>();
+            int[] target=new int[64];
+            for(int i=0;i<64;i++){
+                var t=trial==0?Material.BONE:types[r.nextInt(types.length)];
+                int n=trial==0?1:r.nextInt(t.getMaxStackSize())+1;
+                var item=ItemStack.of(t,n);
+                input.add(item);
+                int left=n;
+                if(t!=Material.DIAMOND){
+                    int[] trialCounts=target.clone();
+                    for(int j=0;j<survivors.size() && left>0;j++){
+                        var old=survivors.get(j);
+                        if(old.getType()!=t)continue;
+                        int move=Math.min(left,t.getMaxStackSize()-target[j]);
+                        trialCounts[j]+=move;left-=move;
+                    }
+                    if(left==0){target=trialCounts;continue;}
+                }
+                target[survivors.size()]=n;
+                survivors.add(item);
+            }
+            large.death(death(zombie,input));
+            assertEquals(survivors.size(),input.size());
+            for(int j=0;j<input.size();j++){
+                assertSame(survivors.get(j),input.get(j));
+                assertEquals(target[j],input.get(j).getAmount());
+            }
+        }
+    }
 }

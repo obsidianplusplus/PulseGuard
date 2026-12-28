@@ -92,4 +92,29 @@ class RegionWalkTest {
         table.rotate();assertEquals(1,table.hit(b,0,-1,Hotspots.Kind.REDSTONE));
         table.clear();assertEquals(1,table.hit(b,0,-1,Hotspots.Kind.REDSTONE));
     }
+
+    @Test void compressedWalkMatchesOriginalTileOrderAtEveryPositionAndOnSeeks() throws Exception {
+        var order=RegionWalk.class.getDeclaredField("ORDER");
+        order.setAccessible(true);
+        int[] curve=(int[])order.get(null);
+        for(int radius:new int[]{1,5,32,45,128})for(int inner:new int[]{-2,-1,0,radius-1}){
+            var a=new Pregenerator.Area(java.util.UUID.randomUUID(),"w",-73,139,radius,inner);
+            var walk=new RegionWalk(a);
+            int n=0;
+            for(int z=(a.z()-radius)>>5;z<=(a.z()+radius)>>5;z++)
+                for(int x=(a.x()-radius)>>5;x<=(a.x()+radius)>>5;x++)for(int code:curve){
+                    int cx=x*32+(code&31),cz=z*32+(code>>5);
+                    if(Math.abs(cx-a.x())>radius||Math.abs(cz-a.z())>radius||!a.includes(cx,cz))continue;
+                    if((n&127)==0)walk.at(a.total()-1);
+                    assertEquals(new Pregenerator.Point(cx,cz),walk.at(n++));
+                }
+            assertEquals(a.total(),n);
+        }
+    }
+    @Test void fullTilesNeedNoPerPositionArray(){
+        var a=new Pregenerator.Area(java.util.UUID.randomUUID(),"w",0,0,128);
+        var walk=new RegionWalk(a);
+        assertEquals(513,walk.storedPositions());
+        assertEquals(66049,a.total());
+    }
 }

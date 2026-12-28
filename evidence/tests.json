@@ -1,5 +1,5 @@
 {
-  "total": 179,
+  "total": 239,
   "failures": 0,
   "skipped": 0,
   "classes": {
@@ -18,16 +18,23 @@
       "movementInvalidatesEvenWhenReturningLater()": "PASS",
       "respectsCancellationOnce()": "PASS",
       "timeoutIgnoresStaleCompletion()": "PASS",
+      "cancelledOnlyReadRetiresAfterCompletion()": "PASS",
       "handlesFailureAndWrongChunk()": "PASS",
       "travelOnReadyAtExactBlock()": "PASS",
       "sixtyFourColdClientsHaveOnePaperSubmissionAndOneOutcomeEach()": "PASS",
       "callbackCanRequestAnotherRead()": "PASS",
       "duplicateColdReadAndLoadedShortcut()": "PASS",
       "rejectsHazardsNoSearchOrFallback()": "PASS",
+      "cancelledWaitersReleaseSlotsWithoutRepeatingTheRead()": "PASS",
       "unloadIsolatedFromOtherWorldReentryAndClose()": "PASS",
       "boundsAndWaiterCapacity()": "PASS",
       "borderRecheckedAfterLoad()": "PASS",
       "rejectsAsyncCallBeforeWorldAccess()": "PASS"
+    },
+    "io.pulseguard.ClientBudgetRotationTest": {
+      "lazyInputsPreserveStrikesAndDistanceRestoration()": "PASS",
+      "lazyDecisionMatchesEagerSignalOnChangingInputs()": "PASS",
+      "liveFifoPreservesNodeIdentityAcrossRotationsAndCooldown()": "PASS"
     },
     "io.pulseguard.ControlTest": {
       "originalBelowFloorDoesNotIncrease()": "PASS",
@@ -56,6 +63,20 @@
       "badInputOrOutputFingerprintAndRedefinitionCannotApply()": "PASS",
       "dynamicRegistrationCancellationAndBorderArePreserved()": "PASS"
     },
+    "io.pulseguard.core.FoundationTest": {
+      "secondaryEntityIndexesAlwaysUseOriginalMutation()": "PASS",
+      "weightedBucketsPreserveZeroWeightsAndTicketBoundaries()": "PASS",
+      "dirtyMapRectanglesUseOriginalOrderAndIsolateTheBuffer()": "PASS",
+      "leadingBitsAtPowerBoundaries()": "PASS",
+      "packedAverageNeverCarriesBetweenChannels()": "PASS",
+      "exactLineGrammarAndTextRuns()": "PASS",
+      "tickSnapshotPreservesPendingBeforeQueueAndNeverDrainsIt()": "PASS",
+      "ringGrowthCopiesWrappedAndUnwrappedSegments()": "PASS",
+      "sectionCoordinatesIncludeNegativeHeights()": "PASS",
+      "cursorCarriesAndStopsAtTheLastCoordinate()": "PASS",
+      "degreeBoundsSignedZeroAndSpecialInputs()": "PASS",
+      "inventoryOnlyClearsExactDynamicLists()": "PASS"
+    },
     "io.pulseguard.core.HopperWireTest": {
       "conductorUsesOneDecisionAndPreservesWorldReads()": "PASS",
       "dotAndCrossMatchAllConnectionMasks()": "PASS",
@@ -68,6 +89,32 @@
       "planeMatchesServerOrderAndDoesNotReuseEscapedIterators()": "PASS",
       "unchangedWhenArgumentIsNotPlainFieldRead()": "PASS",
       "scalarObservesAllFieldsBeforeUserHashCode()": "PASS"
+    },
+    "io.pulseguard.core.MobPassTest": {
+      "unrepresentableRangesFallBackBeforeWriting()": "PASS",
+      "columnFallbackForOtherAxesSparseVolumesAndShortDepth()": "PASS",
+      "rankingPreservesCustomSortAndAlreadyOrderedGroups()": "PASS",
+      "sidedSlotsKeepDuplicatesAndFaceOrder()": "PASS",
+      "fillsWholeShapesSlabsAndPartialRows()": "PASS",
+      "columnSearchCannotUseBitsBelongingToAnotherRow()": "PASS",
+      "emptyOrMismatchedDescriptionsDoNotProduceEdits()": "PASS",
+      "customVectorOperationsRemainVirtual()": "PASS",
+      "rankingIsStableAndReadsKeysOnceInDenseGroups()": "PASS",
+      "projectionKeepsRoundingAndZeroAxisIdentity()": "PASS",
+      "hopperOffsetUsesStrictIntersectionAtTouchingFaces()": "PASS",
+      "retiredNodesAreDetachedOnlyWithinUsedHeap()": "PASS",
+      "flatSlotsReadSizeOnceAndStopAtFirstAvailable()": "PASS"
+    },
+    "io.pulseguard.core.NetworkPassTest": {
+      "exactKeyGrammarAndPlainEscaping()": "PASS",
+      "fullCapacityReadPreservesLimitsPositionAndMark()": "PASS",
+      "rectangleNearestPointMatchesScanWithExactlyOneProbe()": "PASS",
+      "primitiveSliceOperationsPreserveBackingArrayAndElementOrder()": "PASS",
+      "preserveOriginalEncoderForLimitsNonAsciiAndTightBuffers()": "PASS",
+      "mapFallbackPreservesSideEffectsOrderAndFreshMissingValues()": "PASS",
+      "viewFallbacksKeepOriginalWorkForUnusualShapesAndCoordinates()": "PASS",
+      "orderedViewDeltaIncludesEdgesAndRadiusChanges()": "PASS",
+      "anonymousCompoundWritesOriginalTagAndEndMarker()": "PASS"
     },
     "io.pulseguard.core.StorageCodecTest": {
       "onlyReuseExactWidths()": "PASS",
@@ -82,6 +129,24 @@
       "rejectOtherMethodsPredicatesAndIntermediateOperations()": "PASS",
       "compareOriginalAndRewrittenInSeparateLoaders()": "PASS"
     },
+    "io.pulseguard.core.WorldPassTest": {
+      "successorChecksIndexAndWrapsWithFallbackForUnrelatedProperties()": "PASS",
+      "heightMaskCompletesEachColumnInPredicateOrder()": "PASS",
+      "climatePreservesOverflowAndAxisOrder()": "PASS",
+      "histogramRetainsFirstEncounterOrderAndTalliesEachIdOnlyOnce()": "PASS",
+      "immutablePiecesStopOnFirstHitAndNeverRequireAnIterator()": "PASS",
+      "unexpectedHostOrIncompleteShapeIsLeftAlone()": "PASS",
+      "bulkLightingRetainsEveryUnusedBitAndMaxima()": "PASS",
+      "sharedCornerPrefixesEqualIndependentSampling()": "PASS",
+      "customLightStorageKeepsAllAccesses()": "PASS",
+      "spreadEncodesBothTruthValuesAndLeavesLongRangeKeysToTheHost()": "PASS"
+    },
+    "io.pulseguard.DecorBatchTest": {
+      "slotCollisionsOtherWorldAndOtherChunkNeverAlias()": "PASS",
+      "failureDoesNotPopulateAndNextCommandRechecksBlock()": "PASS",
+      "interleavedStacksMatchIndividualPreviewWithFourInsteadOf128Reads()": "PASS",
+      "aDryHitDoesNotSharePermissionOwnershipOrEntityChecks()": "PASS"
+    },
     "io.pulseguard.DecorTest": {
       "recoveryIgnoresTagAndEligibilityChanges()": "PASS",
       "freezeSetterExceptionAfterMutationRollsBack()": "PASS",
@@ -95,6 +160,7 @@
     },
     "io.pulseguard.DropGuardTest": {
       "limitsAndWorldExclusion()": "PASS",
+      "indexedRecipientsMatchWholeDonorReferenceIncludingBit63()": "PASS",
       "preservesCountsStackCeilingAndExperience()": "PASS",
       "readOnlyCopiesNeverLoseADonor()": "PASS",
       "observeThresholdCancelledAndPlayerDeaths()": "PASS",
@@ -205,13 +271,21 @@
       "pausedAndUnsafeNeverIssueWorkAndNegativeProbeRechecksLoadedState()": "PASS",
       "strictOrderingNeverSkipsAnUnresolvedHeadAndNeverPersistsPrefetch()": "PASS"
     },
+    "io.pulseguard.RegionSurveyOrderTest": {
+      "overlapAfterPermutationRejectsContainedIntervalsAndAcceptsAdjacency()": "PASS",
+      "reportKeepsSpansExternalMarkersAndPerFileRejection(Path)": "PASS",
+      "intervalPlanAgreesWithSectorBitmapAcrossReuse()": "PASS",
+      "fragmentedTableGivesForwardOnlyHeaderReads()": "PASS"
+    },
     "io.pulseguard.RegionWalkTest": {
       "restoreRegionOrderEvenAfterSeveralSkips()": "PASS",
       "coversNegativeAndPositiveEdgesAndEveryChunkExactlyOnce()": "PASS",
       "hotspotCountsDoNotCrossWorldOrEpoch()": "PASS",
+      "compressedWalkMatchesOriginalTileOrderAtEveryPositionAndOnSeeks()": "PASS",
       "failedProbeNeverAdvancesAndDoesNotCircumventAPause()": "PASS",
       "aStoppedTaskDrainsButDoesNotSkipForTheNextTask()": "PASS",
       "existingPg2KeepsItsOriginalRing()": "PASS",
+      "fullTilesNeedNoPerPositionArray()": "PASS",
       "skipOnlyAnExactGeneratedResult()": "PASS",
       "freshWorldChoiceSurvivesRestart()": "PASS",
       "noOrdinaryChunkRequestsForExistingTerrain()": "PASS"
@@ -234,11 +308,5 @@
       "repeatedSwitchesReturnToExactlyOneFlowListener()": "PASS",
       "pathOnlyKeepsListenerWithoutChunkTable()": "PASS"
     }
-  },
-  "syntheticProbeWindow": {
-    "targets": 289,
-    "ticks": 41,
-    "peak": 8,
-    "loads": 0
   }
 }

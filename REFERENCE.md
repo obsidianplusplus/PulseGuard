@@ -1,4 +1,4 @@
-# PulseGuard 6.0.0 · 命令与配置手册
+# PulseGuard 7.0.0 · 命令与配置手册
 
 [简体中文](REFERENCE.md) · [English](REFERENCE.en.md)　/　[Wiki HTML](Wiki.html#zh-CN/commands) · [Wiki Markdown](wiki/zh-CN/commands.md)
 
@@ -39,12 +39,12 @@
 | `/pulse doctor` | 按堆、GC 时间增量、区块载入与新建、孤立慢峰和持续过载给出建议。建议不会自动执行。 |
 | `/pulse incidents` | 倒序显示最近 12 条异常，内存最多保留 32 条。包括负载切换、短时保护和分组慢峰。相邻慢 tick 可能合并。 |
 | `/pulse report` | 排队写入 `plugins/PulseGuard/reports/pulse-<毫秒时间戳>.html`。全服同时只写一份，冷却 10 秒，结果看日志。报告含世界名、坐标和可能的调用栈，分享前先检查。 |
-| `/pulse core` | 查看 Core 6.0.0 是否启动、类处理数、指纹不符、转换异常、各类优化点、启动排除组及因此保留的原类数。数字在类加载时累计，无法直接换算为运行次数或节省的毫秒。 |
+| `/pulse core` | 查看 Core 7.0.0 是否启动、类处理数、指纹不符、转换异常、各类优化点、启动排除组及因此保留的原类数。数字在类加载时累计，无法直接换算为运行次数或节省的毫秒。 |
 | `/pulse engine` | 显示离线工具预览命令与当前服务端是否支持区块生成状态查询。此游戏指令只读，实际配置修改由独立命令完成。 |
 
 报告先在主线程复制模块快照，再异步写入本地。曲线最多保留 360 个采样点。在 20 TPS 且连续运行时约覆盖 30 分钟。检查长尾卡顿应同时看 P95、P99、峰值和慢 tick 比例，单看均值容易漏掉短暂停顿。
 
-Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar` 之前并列使用 `-Dpulseguard.core.disable=path,collision` 与 `-javaagent:PulseGuard-Core-6.0.0.jar`，重启后用 `/pulse core` 核对。`/pulse mode observe` 和 `/pulse reload` 均不会改变已加载的类。查看[七个可排除组](#pg-config)及[安装步骤](wiki/zh-CN/core.md)。
+Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar` 之前并列使用 `-Dpulseguard.core.disable=path,collision,mob` 与 `-javaagent:PulseGuard-Core-7.0.0.jar`，重启后用 `/pulse core` 核对。`/pulse mode observe` 和 `/pulse reload` 均不会改变已加载的类。查看[十一个可排除组](#pg-config)及[安装步骤](wiki/zh-CN/core.md)。
 
 ### 查找热点与核实区块
 
@@ -189,10 +189,10 @@ Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar
 以下命令在系统终端运行。用实际文件名替换 JAR 路径。`plan` 只读。操作前停服并备份，`--offline` 表示操作者已确认停服。每次 `apply` 或 `undo` 只接收一个小写选项。示例后两行分别是应用和回退，按需要执行。
 
 ```text
-java -jar plugins/PulseGuard-6.0.0.jar plan
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
-java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 ```
 
 `regions <目录> --offline` 只读抽查区域元数据。使用服务器根目录内、最多 12 层且以 `region`、`entities` 或 `poi` 结尾的相对路径，不接受链接或路径跳转。最多浏览 4096 个目录项、64 个候选区域文件，单个超过 512 MiB 跳过。结果包括压缩类型、外部引用和未引用扇区。未引用扇区可供后续写入复用，不宜直接当作可释放空间。
@@ -447,7 +447,9 @@ java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
 
 ## 一份配置与升级迁移
 
-6.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
+7.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
+
+7.0 新增四组。要排查所有涉及同一子系统的改动，先读[清单](wiki/zh-CN/directions.md)。例如旧的物品感知在 `ai`，新的完整邻居排名在 `mob`。同时排查可用 `-Dpulseguard.core.disable=ai,mob`。旧的整数编码在 `packet`，新视野差集在 `network`。禁用其中一组不会自动禁用另一组。
 
 ### 从旧版本升级
 
@@ -491,12 +493,12 @@ java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
 
 负载预热、短时尖峰和持续区块压力也会暂停派发。用 `/pulse chunks` 确认原因，其他范围与校验规则见[设置速查](#pg-settings)。
 
-### Core 的七个启动开关
+### Core 的 11 个启动排除组
 
-普通插件可独立运行。安装 [Core 6.0.0](wiki/zh-CN/core.md) 后，默认尝试全部匹配的优化。若要排查冲突，在现有启动命令的 `-jar` 前加入 `-Dpulseguard.core.disable=组名`。下面的示例一次排除寻路和碰撞，多个组名用英文逗号连接。
+普通插件可独立运行。安装 [Core 7.0.0](wiki/zh-CN/core.md) 后，默认尝试全部匹配的优化。若要排查冲突，在现有启动命令的 `-jar` 前加入 `-Dpulseguard.core.disable=组名`。下面同时排除寻路、碰撞和交叉涉及这两类逻辑的 mob 组，多个组名用英文逗号连接。
 
 ~~~sh
-java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=path,collision,mob -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | 组名 | 对应的 Core 功能 |
@@ -508,10 +510,14 @@ java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.j
 | `wire` | 红石 |
 | `chunk` | 区块 |
 | `packet` | 网络发包 |
+| `mob` | [近邻感知、属性、碰撞、寻路与漏斗](wiki/zh-CN/mob7.md) |
+| `world` | [世界生成、天光、区段、流体与结构](wiki/zh-CN/world7.md) |
+| `network` | [视野追踪、发包、NBT 与标识符](wiki/zh-CN/network7.md)，与普通插件 `network.enabled` 独立 |
+| `foundation` | [空间、文本、容器、计划刻、地图与权重](wiki/zh-CN/foundation7.md) |
 
 - 命中排除组时保留**整个原始类**，同类中的其他改动也不输出。未命中的通用优化仍可运行。`chunk` 不会暂停手动预生成，`packet` 不会更改 `network.enabled`。
 - 出现未知组名时，本次启动的 Core 停用。核对日志和 `/pulse core` 显示的排除组、保留原类数、指纹不符及异常数。
-- 改变排除组需要完整重启。移除 `-Dpulseguard.core.disable=…` 可恢复默认行为。需要完全停用 Core 时，同时去掉 `-javaagent:PulseGuard-Core-6.0.0.jar`。插件重载和模式切换不会改变这些开关。
+- 改变排除组需要完整重启。移除 `-Dpulseguard.core.disable=…` 可恢复默认行为。需要完全停用 Core 时，同时去掉 `-javaagent:PulseGuard-Core-7.0.0.jar`。插件重载和模式切换不会改变这些开关。
 
 ### 仅检查红石活动
 

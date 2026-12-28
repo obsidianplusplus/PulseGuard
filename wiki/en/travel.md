@@ -3,6 +3,8 @@
 
 When several administrators travel to the same established outpost, PulseGuard shares the pending read for their destination chunk. Other plugins can opt into this API. Vanilla `/tp`, existing travel commands from other plugins and [pregeneration](chunks.md) keep their own behavior.
 
+P03 reclaims completed or cancelled slots before rejecting a 65th caller. An abandoned read remains available to later callers. If nobody is waiting at completion or timeout, world, chunk and border resolution can be skipped. The cap of 64 live waiters remains unchanged.
+
 ## Travel to an existing location
 
 Run this command in the game as a player with `pulseguard.admin`. The example places your feet at Y 90 in the center of the destination block. Substitute coordinates you have already checked.
@@ -38,7 +40,7 @@ PulseGuard holds no permanent chunk cache or plugin loading tickets. `READY` des
 
 ### Declare a dependency
 
-Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-6.0.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
+Add the PulseGuard JAR as a compile-only dependency. For example, add `compileOnly files('libs/PulseGuard-7.0.0.jar')` to the calling project's Gradle `dependencies` block. Let the server load PulseGuard as a separate plugin at runtime. Keep its classes out of your own JAR. Declare the load order in your plugin's `plugin.yml`.
 
 ```yaml
 depend: [PulseGuard]

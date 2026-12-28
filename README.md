@@ -1,14 +1,14 @@
-# PulseGuard 6.0.0 · Paper 服务器性能优化
+# PulseGuard 7.0.0 · Paper 服务器性能优化
 
 [简体中文](README.md) · [English](README.en.md)　/　[Wiki HTML](Wiki.html#zh-CN/home) · [Wiki Markdown](wiki/zh-CN/home.md)
 
-**适用于标准 Paper 1.21.11–26.4.1，已核对 8 个具体构建。** 新装只需要 `plugins/PulseGuard-6.0.0.jar`，使用一份 `settings.yml`。客户端无需安装。可选 Core 需额外启动参数，Folia 不在支持范围内。
+**适用于标准 Paper 1.21.11–26.4.1，已核对 8 个具体构建。** 新装只需要 `plugins/PulseGuard-7.0.0.jar`，使用一份 `settings.yml`。客户端无需安装。可选 Core 需额外启动参数，Folia 不在支持范围内。
 
-**6.0 七个方向**　[实体 AI 与寻路](#pg-brainpaths) · [碰撞](#pg-collision) · [漏斗与红石](#pg-hopperwire) · [区块数据与网络发包](#pg-networkio) · [圆形补图与外圈扩图](#pg-chunks)
+**[7.0 新增 51 项服务端优化](#pg-directions)**　5 项集成在普通插件，46 项使用 Core。八个构建各支持 50 或 51 项。另列 8 项条件改写和 1 项离线优化，不计入总数。可直接查看[实体与寻路](#pg-mob7)、[世界与区块](#pg-world7)、[网络与 NBT](#pg-network7)、[空间与数据结构](#pg-foundation7)，以及之前的[碰撞](#pg-collision)和[漏斗与红石](#pg-hopperwire)。
 
-**要使用上述底层改动**，把 `PulseGuard-Core-6.0.0.jar` 放在服务端根目录，启动参数 `-javaagent:PulseGuard-Core-6.0.0.jar` 加在 `-jar` 前，重启后执行 `/pulse core`。预生成和共享读取只需普通插件。
+**要使用上述底层改动**，把 `PulseGuard-Core-7.0.0.jar` 放在服务端根目录，启动参数 `-javaagent:PulseGuard-Core-7.0.0.jar` 加在 `-jar` 前，重启后执行 `/pulse core`。预生成和共享读取只需普通插件。
 
-按[完整功能清单](#pg-features)看适用场景，按[性能实验](#pg-performance)看前后差异。25 个一级命令、98 项设置和 9 项离线选项逐项列出。179 项测试通过。没有多人服 TPS 数据。
+按[完整功能清单](#pg-features)看适用场景，按[性能实验](#pg-performance)看前后差异。25 个一级命令、98 项设置和 9 项离线选项逐项列出。239 项测试通过。没有多人服 TPS 数据。
 
 [命令与配置手册](REFERENCE.md) · [服主操作手册](OPERATIONS.md) · [底层原理与验证](TECHNICAL.md) · [更新记录](CHANGELOG.md)
 
@@ -17,40 +17,47 @@
 ## 本文目录
 
 1. [从这里开始](#pg-home)
-2. [完整功能清单](#pg-features)
-3. [Core 底层优化](#pg-core)
-4. [实体决策与路径回溯](#pg-brainpaths)
-5. [碰撞、射线与最近点](#pg-collision)
-6. [漏斗与红石粉](#pg-hopperwire)
-7. [区块解包、调色板与发包编码](#pg-networkio)
-8. [Core 逐方法改写清单](#pg-sites)
-9. [管理员命令、权限与面板](#pg-commands)
-10. [settings.yml 全部配置项](#pg-settings)
-11. [原生配置、区域文件抽样与静态装饰](#pg-tools)
-12. [区块预生成](#pg-chunks)
-13. [区块准备与传送](#pg-travel)
-14. [可选自动调节与原版行为](#pg-gameplay)
-15. [服主实操与验收指南](#pg-fieldguide)
-16. [一份配置与升级迁移](#pg-config)
-17. [服务器管理与性能排查](#pg-admin)
-18. [兼容性与验证](#pg-compatibility)
-19. [性能实验与复现](#pg-performance)
-20. [服务器优化研究与取舍](#pg-research)
-21. [常见问题与卸载](#pg-faq)
-22. [从源码构建与复核](#pg-build)
-23. [版本更新与升级检查](#pg-changelog)
+2. [7.0 新增的 51 项服务端优化](#pg-directions)
+3. [完整功能清单](#pg-features)
+4. [Core 底层优化](#pg-core)
+5. [实体、路径、体素和物品搬运](#pg-mob7)
+6. [世界生成、天光与区段处理](#pg-world7)
+7. [区块追踪、网络与 NBT](#pg-network7)
+8. [空间扫描、计划刻与常用算法](#pg-foundation7)
+9. [实体决策与路径回溯](#pg-brainpaths)
+10. [碰撞、射线与最近点](#pg-collision)
+11. [漏斗与红石粉](#pg-hopperwire)
+12. [区块解包、调色板与发包编码](#pg-networkio)
+13. [Core 逐方法改写清单](#pg-sites)
+14. [管理员命令、权限与面板](#pg-commands)
+15. [settings.yml 全部配置项](#pg-settings)
+16. [原生配置、区域文件抽样与静态装饰](#pg-tools)
+17. [区块预生成](#pg-chunks)
+18. [区块准备与传送](#pg-travel)
+19. [可选自动调节与原版行为](#pg-gameplay)
+20. [服主实操与验收指南](#pg-fieldguide)
+21. [一份配置与升级迁移](#pg-config)
+22. [服务器管理与性能排查](#pg-admin)
+23. [兼容性与验证](#pg-compatibility)
+24. [性能实验与复现](#pg-performance)
+25. [服务器优化研究与取舍](#pg-research)
+26. [常见问题与卸载](#pg-faq)
+27. [从源码构建与复核](#pg-build)
+28. [版本更新与升级检查](#pg-changelog)
 
 <a id="pg-home"></a>
 
 ## 从这里开始
 
-PulseGuard 6.0.0 是面向标准 Paper 的性能插件。普通插件可以按范围补图、跳过已有区块、合并相同目的地的读取。可选 Core 直接改进实体决策、寻路、碰撞、漏斗、红石、区段转换与发包编码。新装保留原版行为频率，不需要挑选运行方案。
+PulseGuard 7.0.0 是面向标准 Paper 的性能插件。普通插件可以按范围补图、跳过已有区块、合并相同目的地的读取。可选 Core 直接改进实体决策、寻路、碰撞、漏斗、红石、区段转换与发包编码。新装保留原版行为频率，不需要挑选运行方案。
+
+从[本版新增的 51 项机制](#pg-directions)开始，查看[实体与寻路](#pg-mob7)、[世界与天光](#pg-world7)、[视野与网络](#pg-network7)或[基础与调度](#pg-foundation7)。只安装普通插件时可以使用 P01–P03、P05、P06，另有 46 项需要单独安装 [Core](#pg-core)。
 
 先读[完整功能清单](#pg-features)，按实际问题查[十二个实操案例](#pg-fieldguide)。精确入口见[命令与权限](#pg-commands)、[全部 98 个配置项](#pg-settings)和[底层修改位置](#pg-sites)。升级前看[更新记录](#pg-changelog)。
 
 ### 首次使用
 
-1. 备份世界和配置，正常停服，移出旧版 PulseGuard JAR。只把 `PulseGuard-6.0.0.jar` 放入 `plugins/`。不要把带 Core 字样的文件放进这里。
+1. 备份世界和配置，正常停服，移出旧版 PulseGuard JAR。只把 `PulseGuard-7.0.0.jar` 放入 `plugins/`。不要把带 Core 字样的文件放进这里。
 2. 使用原来的启动方式开服，执行 `/pulse status` 或游戏内 `/pulse panel`。默认保留视距、模拟、刷怪、红石、漏斗和物品行为。
 3. 升级后检查 `plugins/PulseGuard/settings.yml`。旧版开关会按原有效值迁移，新安装才使用全新的默认值。参阅[配置与迁移](#pg-config)。
 4. 希望减少服务端内部的临时对象时，先在测试服阅读[底层组件](#pg-core)，按说明添加启动参数。基础插件不会自动注入 Core。
@@ -83,13 +90,144 @@ PulseGuard 6.0.0 是面向标准 Paper 的性能插件。普通插件可以按�
 
 ---
 
+<a id="pg-directions"></a>
+
+## 7.0 新增的 51 项服务端优化
+
+按具体消除的工作计数。原有 6.0 功能、监控、限流、开关和同一算法的其他改写位置均不计入。主插件提供 5 项，另有 46 项需要 [Core](#pg-core)。离线工具 P04 和 8 项仅适用于特定调用的底层改写另列在页尾，保留原始编号便于追溯。
+
+| 核对过的构建 | 普通插件 | Core | 合计 | 版本差异 |
+|---|---|---|---|---|
+| A–D · 1.21.11 – 26.2 | 5 | 45 | 50 | 不含 W12 |
+| E–H · 26.3 – 26.4.1 | 5 | 46 | 51 | 包含 W12 |
+
+这里列举的是可用的独立机制。实际执行取决于玩法、配置、类加载和排除项。P01 需要掉落模块，P02 需要区域式预生成，P03 需要共享读取，P05 只在装饰命令中运行，P06 需要玩家视野管理。参阅[构建表](#pg-compatibility)和[测量边界](#pg-performance)。
+
+### 实体 AI、寻路、碰撞和漏斗 · 13
+
+[原理、启用与回退](#pg-mob7) · `mob`
+
+| 编号 | 场景 | 具体改动 |
+|---|---|---|
+| M01 | 感知 | 视线缓存按需增长，降低每个生物常驻的空槽位 |
+| M02 | 感知 | 全体邻居按缓存的距离键稳定归并，避免比较时重新测距 |
+| M03 | 属性 | 无修饰符时直接校正基础值，略过三类空修饰符遍历 |
+| M04 | 寻路 | 按需复用无状态路径比较器，避免反复构造比较链 |
+| M05 | 寻路 | 回收开放堆残留的节点引用，缩短旧节点链的存活期 |
+| M06 | 寻路 | 用邻格危险类型表代替重复的类型分派 |
+| M07 | 寻路 | 碰撞查询函数按评估器绑定，避免每次查询创建捕获对象 |
+| M08 | 碰撞 | 体素长方体按连续位段填充，减少逐格写入 |
+| M09 | 碰撞 | 位集直接定位列的首尾占用，跳过空段 |
+| M10 | 运动 | 向量投影保留数值中间量，减少中间向量 |
+| M11 | 漏斗 | 普通容器按连续槽号检查，省去生成槽号数组 |
+| M12 | 漏斗 | 在同一坐标系比较吸入口与掉落物，省去平移边界框 |
+| M13 | 地面物品 | 先排除材质不同的物品，减少无效合并检查 |
+
+### 世界、区段与结构 · 9
+
+[原理、启用与回退](#pg-world7) · `world`
+
+| 编号 | 场景 | 具体改动 |
+|---|---|---|
+| W01 | 生物群系 | 八角点共享坐标计算前缀，保留相同种子与抖动 |
+| W02 | 气候 | 展开固定七轴气候距离计算，减少循环控制 |
+| W05 | 区段 | 相同方块状态写回时跳过冗余计数维护 |
+| W07 | 流体 | 一次扩散内用紧凑位记录落水口判断 |
+| W08 | 方块属性 | 沿内部属性编号寻找下一值，减少顺序查找 |
+| W09 | 结构 | 在不可变结构件列表中直接判断点是否属于任一部件 |
+| W10 | 结构 | 单次遍历求结构整体边界，减少中间包围盒 |
+| W11 | 模板 | 结构模板类别命中时直接返回缓存结果 |
+| W12 | 高度图 | 用位掩码追踪每列尚未找到的高度类型，适用 E–H |
+
+### 发包、NBT 与标识符 · 12
+
+[原理、启用与回退](#pg-network7) · `network`
+
+| 编号 | 场景 | 具体改动 |
+|---|---|---|
+| N03 | 发包 | 短 ASCII 文本直接写入目标缓冲区 |
+| N04 | 发包 | 从枚举集合直接生成协议位掩码 |
+| N05 | NBT | 复用本次遍历的键值游标，减少逐项包装 |
+| N06 | NBT | 不可变标量标签批量复制，保留列表独立性 |
+| N07 | NBT | 直接查找子列表或子复合标签，减少临时包装 |
+| N08 | SNBT | 单次扫描判断键名是否需要引号 |
+| N09 | SNBT | 带引号文本直接追加到目标构建器 |
+| N10 | 缓冲区 | 全范围读取使用绝对位置，减少临时缓冲区视图 |
+| N11 | 标识符 | 在实例内复用短标识符的文本表示 |
+| N12 | 本地化 | 合并本地化键的嵌套拼接，减少中间字符串 |
+| N13 | NBT | 混合列表直接写匿名复合标签，省去临时容器 |
+| N14 | NBT | 原始数组删除元素时搬移前后两段，避开装箱 |
+
+### 通用计算、调度、地图与数据结构 · 12
+
+[原理、启用与回退](#pg-foundation7) · `foundation`
+
+| 编号 | 场景 | 具体改动 |
+|---|---|---|
+| F01 | 立体扫描 | 递增游标按轴进位，减少逐点除法与取余 |
+| F02 | 区段寻址 | 直接挪用方块长整数中对齐的坐标字段 |
+| F03 | 转向 | 角度已经在目标范围时跳过浮点取余 |
+| F04 | 容量计算 | 前导零计数求位宽与容量上界，省去查表和连锁移位 |
+| F05 | 颜色 | 四个颜色通道同时求平均，阻断跨通道进位 |
+| F06 | 格式码 | 先定位格式引导符，纯文本不创建正则匹配器 |
+| F08 | 文本过滤 | 仅在遇到首个剔除字符后建缓冲，整段追加有效文本 |
+| F10 | 环形队列 | 环形下标按界折返，扩容最多复制两个连续段 |
+| F11 | 计划刻 | 位置索引为空时避免构造待查的计划刻对象 |
+| F12 | 区块保存 | 零个或一个活动计划刻时免排序，保留待恢复记录 |
+| F13 | 地图更新 | 按行复制变化像素，整宽矩形一次复制 |
+| F14 | 随机抽取 | 大权重表使用累计上界二分查找，保持票号对应结果 |
+
+### 普通插件 · 5
+
+[原理、启用与回退](#pg-features)
+
+| 编号 | 场景 | 具体改动 |
+|---|---|---|
+| P01 | 掉落合并 | 按材质筛选可接收位置，用位计数定位列表中的存活项 |
+| P02 | 预生成 | 整片区域共享遍历顺序，仅为裁剪边缘存局部坐标 |
+| P03 | 区块准备 | 回收已取消的等待位置，无人等待时跳过完成后的世界查询 |
+| P05 | 静态装饰 | 同一批盔甲架复用重叠位置的气泡柱判断，避免重复取方块 |
+| P06 | 玩家视野 | 在 UUID 索引中保留轮询节点，每次轮换无需删除和重插 |
+
+### 不计入上述 51 项的改动
+
+| 编号 | 用途 | 排除理由 |
+|---|---|---|
+| P04 | [离线区域检查](#pg-tools)按物理扇区读取文件头 | 用于停服检查，没有进入服务端主循环 |
+| W03、W04 | [天光源](#pg-world7)批量填充与求最大值 | 两端 Paper 的 `ChunkAccess.initializeLightSources` 直接返回，不能据此声称加速现行光照引擎 |
+| W06 | [调色板计数](#pg-world7) | 旧构建未检出调用。新构建有生物群系路径，不能当成常规区段重算 |
+| N01、N02 | [视野差集与矩形](#pg-network7) | N01 未检出调用。N02 在 F–H 仅发现同名方法内部引用。不能据此推断实际玩家移动减少发包 |
+| F07 | [多行文本](#pg-foundation7) | 未检出标准服务端调用 |
+| F09 | [动态列表清空](#pg-foundation7) | 快速路径要求特定动态列表，常见容器是定长槽。未确认常规游戏会清空满足条件的列表 |
+| F15 | [实体类型桶](#pg-foundation7) | 旧实体管理器与 Paper 实际实体索引不同，未确认常规实体增删会走这里 |
+
+在八个构建中查找调用引用，检查同名方法、继承和接口调用。`evidence/core/*.callers.tsv` 保存可能的直接调用者数量和示例。静态引用不能证明运行时到达、参数满足快速路径或占用可观。F06 可能只在读取服务器行为准则时触发，F14 需要至少 128 项权重。应按实际负载选择验证场景。
+
+[回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/directions.md)
+
+---
+
 <a id="pg-features"></a>
 
 ## 完整功能清单
 
 **先认清生效条件。** 仅放入主插件时，默认运行负载采样、区块流量记录、状态展示和按需服务。主动预生成、传送、装饰修改都需要明确命令。Core 需要单独的启动参数。九项原生设置只有离线应用并重启后才会生效。无需选择整套运行方案。
 
-### 七个方向具体减少哪些工作
+### 7.0 普通插件的五项变化
+
+完整新增项见[51 项清单](#pg-directions)。以下五项直接接入已有工作流，不增加常驻计划任务和新的配置开关。
+
+| 编号 | 什么时候生效 | 省去的工作与限制 |
+|---|---|---|
+| P01 | [掉落合并](#pg-gameplay)进入预估或执行流程 | 每次事件仅记录仍有空间的接收栈。8 栈以上按材质散列分桶，命中后仍检查材质与相似性。用位计数计算删除后的索引，保留原有先后、整栈捐出与失败回滚。合并默认关闭 |
+| P02 | [按区域预生成](#pg-chunks) | 共享完整 32×32 区域的 Hilbert 索引，只为边缘存局部短整数。通过累计长度恢复任意检查点，跳过整片圆外和内圈区域。细小任务可能只有边缘 |
+| P03 | [共享区块读取](#pg-travel) | 等待者已完成或取消时可以复用名额。所有人都取消后，任务完成时无需再解析世界与边界。底层读取仍可供后来的调用者加入，不取消 Paper 任务 |
+| P05 | [静态装饰](#pg-tools) | 同一轮命令内复用相同位置的气泡柱检查，其他状态仍逐架判断。不会跨命令保留方块状态 |
+| P06 | [玩家视距](#pg-gameplay) | 轮询时移动已存在的在线节点，不再每次构造条目、移除 UUID 再写回。仍按原顺序、批量与冷却时间执行 |
+
+另有 P04 [离线区域文件调查](#pg-tools)。先校验位置表，只在记录乱序时按物理扇区排序，顺序读每个 5 字节记录头，相邻区间就能发现重叠。1,024 条交错记录的夹具中，向前回跳从 511 次降到 0，连续起点总距离从 523,776 降到 1,023 扇区。读取字节数不变。没有测量真实磁盘延迟。
+
+### 沿用的七个方向具体减少哪些工作
 
 表中分组用于定位 Core 和排查兼容性。预生成由主插件直接提供。相同机制覆盖多个版本和方法时仍合在一行。
 
@@ -185,15 +323,17 @@ PulseGuard 6.0.0 是面向标准 Paper 的性能插件。普通插件可以按�
 
 Core 是可选的 Java 启动组件。它使用 [JVM 类转换接口](https://docs.oracle.com/en/java/javase/21/docs/api/java.instrument/java/lang/instrument/ClassFileTransformer.html)，只在类初次加载时处理内存中的字节码。已编译的 Paper 文件、世界存档与游戏资源不变。建议先在世界副本和原有插件组合上验证。
 
+7.0 新增四组。要排查所有涉及同一子系统的改动，先读[清单](#pg-directions)。例如旧的物品感知在 `ai`，新的完整邻居排名在 `mob`。同时排查可用 `-Dpulseguard.core.disable=ai,mob`。旧的整数编码在 `packet`，新视野差集在 `network`。禁用其中一组不会自动禁用另一组。
+
 ### 安装与撤销
 
-1. 正常停服。将 `PulseGuard-Core-6.0.0.jar` 放在服务端根目录，和 Paper 的 JAR 同级。普通插件仍留在 `plugins/`。
+1. 正常停服。将 `PulseGuard-Core-7.0.0.jar` 放在服务端根目录，和 Paper 的 JAR 同级。普通插件仍留在 `plugins/`。
 2. 在现有 Java 启动命令的 `-jar` 前加入下方参数。保留现有内存、GC 和启动选项。示例中的 `paper.jar` 换成自己的服务端文件名。
-3. 看启动日志是否出现 `[PulseGuard Core 6.0.0]`，进服后执行 `/pulse core`。如果面板无法编辑 JVM 参数，直接使用普通插件。
+3. 看启动日志是否出现 `[PulseGuard Core 7.0.0]`，进服后执行 `/pulse core`。如果面板无法编辑 JVM 参数，直接使用普通插件。
 4. 回退时停服并移除 `-javaagent` 参数，再正常启动。先去掉参数，再移动文件，否则 JVM 可能因找不到文件而无法启动。插件重载不会卸载已生效的类修改。
 
 ~~~sh
-java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 ### 按方向单独排除
@@ -201,7 +341,7 @@ java -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
 使用 Core 时，已通过指纹校验的组默认参加转换。排查时只需修改 JVM 参数，保留一份 `settings.yml`。以下例子排除漏斗和红石，再用同一台机器、同一输入比较结果。
 
 ~~~sh
-java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | 组名 | 适合单独排查的场景 |
@@ -213,6 +353,10 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar 
 | `wire` | [导电判断与粉线连接](#pg-hopperwire) |
 | `chunk` | [区段解包和调色板转换](#pg-networkio)，不关闭主插件预生成 |
 | `packet` | [变长整数和定宽位集](#pg-networkio)，不修改离线压缩选项 |
+| `mob` | [近邻感知、属性、碰撞、寻路与漏斗](#pg-mob7) |
+| `world` | [世界生成、天光、区段、流体与结构](#pg-world7) |
+| `network` | [视野追踪、发包、NBT 与标识符](#pg-network7)，与普通插件 `network.enabled` 独立 |
+| `foundation` | [空间、文本、容器、计划刻、地图与权重](#pg-foundation7) |
 
 用英文逗号分隔，大小写不敏感。排除某组会保留相关类的完整原字节，同类的其他改动也一并撤回，以免提交未经校验的组合。`/pulse core` 将主动排除与指纹不匹配分开报告。拼错组名时本次整个 Core 不注册，普通插件仍可用。删除该属性并重启恢复。`/pulse reload` 无法修改已加载的类。
 
@@ -258,6 +402,313 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar 
 - 开启前后对比相同装置的红石更新顺序、流体扩散、保护插件取消行为、物品与经验数量。出现 VerifyError 或链接异常时移除启动参数重启。参见[验证结果](#pg-compatibility)、[实测方法](#pg-performance)和[常见问题](#pg-faq)。
 
 [回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/core.md)
+
+---
+
+<a id="pg-mob7"></a>
+
+## 实体、路径、体素和物品搬运
+
+本页列出 7.0 增加的 13 种机制。它们由 [Core](#pg-core) 的 `mob` 组提供，普通插件无需调整感知、寻路、碰撞或漏斗频率。请对照[原有感知和回溯](#pg-brainpaths)、[碰撞几何](#pg-collision)与[漏斗和红石](#pg-hopperwire)区分生效位置。
+
+### 实体感知与属性
+
+| 编号 | 实际工作 | 保留规则和代价 |
+|---|---|---|
+| M01 | `Sensing` 内部的可见和不可见 ID 集合从预期 2 项开始分配。目标少时，实体常驻的整数数组和清空范围都变小 | 仍使用两套原生 fastutil 集合，逐刻清理。密集目标首次写入可能触发几次额外扩容。没有延长可见性缓存时间 |
+| M02 | `NearestLivingEntitySensor.doTick` 在普通 ArrayList 有 32 至 65,536 项时，为完整生物列表计算一遍距离键，按下标稳定归并，再用置换环重排原列表。已有序时直接结束 | 后续 AI 仍能看到所有候选。相等距离保留遇见次序，按 Double.compare 处理带符号零与 NaN。临时数组最多约 16n 字节加数组头。短列表、自定义列表和过大列表仍使用原排序 |
+| M03 | `AttributeInstance.calculateValue` 读出基础值后，若分类修饰表全空，跳过加法、基础乘法和总乘法三轮遍历，直接执行原有属性值校正 | 只在修饰表没有任何分类时采用。分类仍存在但内容被清空时走原路径。属性上限、脏标记、网络同步与修饰顺序不变 |
+
+M02 解决的问题与 6.0 的最近可见物品选择不同。物品感知找到一个可见目标即可结束，生物感知必须把完整、有序的列表写入记忆。大群生物站立有序时需要关注临时数组分配。分支服若在一次排序中修改坐标或让距离函数带有额外行为，需要独立验证。
+
+### 寻路搜索与邻居评估
+
+| 编号 | 生效点 | 省去的工作与约束 |
+|---|---|---|
+| M04 | `PathFinder.findPath` 选择搜索结果 | 两种没有捕获对象的比较器链各自在首次使用时构建一次。已到达时按长度，未到达时按距目标远近再按长度。保留原比较器和原平局次序，不跨搜索保存节点 |
+| M05 | `BinaryHeap.clear` 清空开放堆 | 清除旧活动区间中 1 到 size−1 的节点引用，避免闲置数组持续持有上次搜索分支。保留第 0 格以兼容空堆 peek 的既有返回。需要额外清空写入，且第 0 格或其他结构仍可能持有节点链 |
+| M06 | `WalkNodeEvaluator.checkNeighbourBlocks` 分类邻居危险 | 从被核对方法中提取伤害、火、熔岩、水和谨慎通行的映射，以枚举序号查询结果。只缓存种类间的固定关系。保持 24 个邻居的读取次序与首次命中规则。未识别的类保留原逻辑 |
+| M07 | `WalkNodeEvaluator.hasCollisions` 计算碰撞缓存缺失项 | 每个评估器绑定一个回调，用 fastutil 传入的查询键取得 AABB。无需为每个候选捕获新的碰撞箱。沿用原始映射和碰撞调用，不跨世界复用判定结果 |
+
+这组优化不调整 A* 的预算、节点代价或路径接纳规则。M05 主要针对内存，需同时观察保留堆和清空耗时。M07 的实际分配收益取决于即时编译器是否已经消除了原闭包。
+
+### 碰撞形状与运动
+
+- **M08　体素范围填充**。`BitSetDiscreteVoxelShape.withFilledBounds` 对合法的整块、完整切片或连续 Z 行使用 BitSet 范围设置。填满 16 × 16 × 16 形状只需一次范围设置，内部仍按机器字写入。保留原始边界字段，非法坐标和索引可能溢出时交回原循环。
+- **M09　列首尾查询**。`DiscreteVoxelShape.firstFull` 和 `lastFull` 共用同一种列搜索。对位集形状的 Z 轴使用正向或反向置位搜索，并把结果限制在目标列。空列仍返回深度或零。其他轴、深度小于 8、索引不安全或有可能额外跨过 1,024 位以上的远端稀疏数据时，保留原逐格遍历。
+- **M10　向量投影**。`Vec3.projectedOn` 对两个原生 Vec3 只求一次轴长平方，并合并两次缩放的对象构造。仍逐分量先乘点积再乘倒数，避免重组运算造成舍入差异。零轴直接返回原轴对象，子类保留虚方法调用。
+
+### 漏斗与地面物品
+
+- **M11　按槽位区间判断容量**。`HopperBlockEntity.isFullContainer` 对普通容器直接按索引读取，跳过平坦槽位列表的查表、间接寻址和超出槽位缓存范围后的临时数组。带朝向的容器继续调用 `getSlotsForFace`，保留重复下标、面与顺序。达到首个未满槽即按原逻辑返回。
+- **M12　吸入口相交**。`HopperBlockEntity.entityInside` 将物品碰撞箱的平移和严格相交判断合在一起。原生箱不创建临时平移箱，接触边界依旧不算进入。自定义箱沿用原始方法。吸入口形状、搬运、冷却与事件入口不变。
+- **M13　掉落物合并预筛**。`ItemEntity.areMergable` 先按原方法检查物品类型，类型不同时省去数量和最大堆叠组件读取。同类物品仍按原逻辑检查容量和全部组件，类型判断可能重复。适合混合掉落区，同种物品占多数时应复测。
+
+### 实验与回退
+
+在 1.21.11 #133 和 26.4.1 #90 上独立运行实际 Paper 类和注册表。两端分别比较原版与本组转换，各项结果摘要相同。对照程序 `verify/MobProbe.java` 只初始化注册表。必要时在内存中为四种测试物品补齐堆叠上限，不载入玩家世界。
+
+| 测量 | 原版 | 启用本组 |
+|---|---|---|
+| 初始可见与不可见集合的整数数组槽位总数 | 66 | 10 |
+| 固定输入的 500 项完整排序，距离函数调用 | 7,162 | 500 |
+| 512 项开放堆清空后，数组直接保留的节点引用 | 512 | 1 |
+
+每端 101,365 项包括 13 组排列、6 个基础属性、40 个短搜索、5 个堆、1,600 个形状、48,000 次列首尾组合、25,000 组投影、25,000 组吸入口相交、629 组容量和 1,072 组物品合并。排列和吸入口直接调用抽出的计算，搜索只测试结果选择，不代表完整 AI 循环。另用内存测试上下文复核两端各 10,000 组真实邻居评估和 2,000 次碰撞缓存调用。后者十种不同碰撞箱均只触发十次实际回调。操作数量不能直接换算为整服 MSPT。
+
+在[构建环境](#pg-build)中准备 `PAPER_CP`，用同一版本分别运行两个进程。Windows 需改用分号分隔类路径。逐行比较以 `RESULT` 开头的记录，`WORK` 用来比较操作数量。运行时还需检查 `/pulse core` 与[类清单](#pg-sites)。
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/mob-probe verify/MobProbe.java
+java -Xverify:all -cp "build/mob-probe:$PAPER_CP" MobProbe false
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/mob-probe:$PAPER_CP" MobProbe true
+~~~
+
+实服应在同一世界副本检查遮挡、等距目标、附加属性、不同地面危险、漏斗朝向和不同组件的物品合并。需要隔离时，在 `-jar` 前添加 `-Dpulseguard.core.disable=mob` 并重启。涉及该组的整个类均保留原字节，可能同时排除旧组的部分改动。
+
+### 源码对照
+
+- Leaf 的[视线集合过期处理](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0183-Use-direct-iteration-on-Sensing.tick.patch)、[属性更新](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0146-optimize-attribute.patch)及[归档的生物距离排序](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/work/server/minecraft-patches/features/0169-Smart-sort-entities-in-NearestLivingEntitySensor.patch)涉及缓存、脏属性和分组排序。这里保留原过期周期和同步规则，排序使用稳定下标归并。
+- Lithium 的[路径评估](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/ai/pathing/WalkNodeEvaluatorMixin.java)、[漏斗库存处理](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/block/hopper/HopperBlockEntityMixin.java)和[实验性掉落物合并](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/experimental/entity/item_entity_merging/ItemEntityMixin.java)展示了减少查询候选和重复扫描的不同路线。这里保留世界读取、容器回调与实体选择的原始入口。
+- Moonrise 的[形状数据缓存](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/collisions/DiscreteVoxelShapeMixin.java)与[位集遍历](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/collisions/BitSetDiscreteVoxelShapeMixin.java)展示了形状底层布局。范围填充和列边界搜索直接使用已有位集。
+
+[回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/mob7.md)
+
+---
+
+<a id="pg-world7"></a>
+
+## 世界生成、天光与区段处理
+
+**适用范围**　W03 / W04 / W06 仅作条件路径展示，未计入 51 项。调用入口或触发条件的限制见[排除说明](#pg-directions)。
+
+这些算法属于 [Core](#pg-core) 的 `world` 组。安装后按需加载，不要求减少随机刻、流体更新或区块请求。执行 `/pulse core` 检查装载情况。要单独排除这组改动，在 `-jar` 前加 `-Dpulseguard.core.disable=world`，完整重启。排除按整个类生效，共用 `PalettedContainer` 的重编码改动也会随之停用。
+
+### 生物群系与气候
+
+#### W01　八个候选角点共用坐标前缀
+
+`BiomeManager.getBiome` 对最近的八个四分区网格角点计算扰动距离。沿 X 分两组，再按 Y 分四组，每组中两个 Z 候选复用相同的前两步。每次查询调用服务端原有步进函数的次数从 64 降至 54，即 2 次 X 前缀、4 次 XY 前缀和每角点剩余 6 次。没有在不同查询之间保存种子或答案。
+
+仍按原有顺序比较全部八个候选，各轴扰动使用服务器的 `getFiddle`，距离平方仍按 Z、Y、X 顺序求和，相等时先出现者获胜。旧版的方块坐标入口与新版的整数入口分别验证。开发中测试过提前排除远角点，额外分支在本机拖慢循环，最终保留前缀复用。
+
+#### W02　固定七轴气候距离
+
+`Climate.RTree.Node.distance` 评估一个空间节点到目标气候点的距离。将固定七次的循环展开，按原顺序计算每轴的距离，再对七个平方项求和。继续使用该构建的 `Climate.Parameter.distance`，保留版本间端点差异、新版数组长度检查和 long 整数溢出语义。没有修改树结构、候选排序或自定义度量入口。若 JVM 已经展开循环，收益可能有限。
+
+### 天光列
+
+#### W03　把相同高度按整字填充
+
+`ChunkSkyLightSources.fill` 在整片列的天光高度一致时，先构造一个重复的 64 位模式，再逐字写入。以 9 位高度为例，一个字容纳 7 项，256 列只需处理 36 个完整字和 1 个尾字。原有高位空隙与尾字未使用的位逐位保留。只有类型精确匹配 `SimpleBitStorage` 且值可用当前位宽表示时才采用整字写入。
+
+#### W04　直接归约天光列极值
+
+`getHighestLowestSourceY` 只求最高值，按压缩字扫描，无需逐项换算字下标。全零字一次处理，遇到当前位宽能表示的最大值即可结束。只读有效槽位，仍由原始方法处理最低高度与向世界下方延伸的哨兵值。自定义存储继续逐项读写。部分服务端通常调用其他光照路径，实际收益取决于这两个方法的调用频率。
+
+### 区段写入与统计
+
+#### W05　相同状态写回省去计数维护
+
+`LevelChunkSection.setBlockState` 先照常完成调色板写入、加锁和必要扩容。旧状态与新状态是同一非空对象时，省去先减后加的非空方块、随机刻和流体计数。仅适用原回调已明确对相同状态直接返回的类。不同状态仍保留全部回调，包括特殊碰撞和随机刻列表维护。
+
+#### W06　小调色板的局部直方图
+
+`PalettedContainer.count` 对 4,096 项、至多 8 位的标准存储建立临时频次表和首次出现顺序表。每个不同编号只向原哈希表累加一次，再按原表遍历结果回调。两个编号交替时，哈希表更新从 4,096 次变为 2 次。两个数组的元素区最多占 1,280 字节。大编号存储、小容器、第三方实现和单值专用路径保留原算法。
+
+这里统计的是编号出现次数。[区块重编码](#pg-networkio)解决的是变更调色板后如何换算编号。两项使用不同的输入条件与输出。
+
+### 流体和方块属性
+
+#### W07　一次流体扩散内记录附近落水口
+
+`FlowingFluid.SpreadContext.isHole` 将中心附近 5 × 5 个水平位置的未知、否、是三种状态放进一个 long 的 50 位中。首次查询调用原方法计算，已知位置不再构造捕获参数的回调或探测哈希表。外部位置继续使用原缓存。键仍来自服务端自己的相对坐标函数，记录随本轮扩散上下文释放，不跨刻复用。每个上下文额外持有一个 long，原远处缓存仍存在。
+
+#### W08　沿属性内部索引寻找下一值
+
+`StateHolder.cycle` 对标准整数、枚举属性先读内部编号，确认编号在范围内且确实指向当前值后，按原列表取下一个值，末尾回到开头。避免从头逐项比较。布尔、自定义属性或编号不符时使用原列表查找。年龄、朝向仍按服务器的顺序循环，状态切换继续经过 `setValue`。
+
+### 结构生成与查询
+
+#### W09　不可变结构件列表的点包含查询
+
+`PiecesContainer.isInsidePiece` 的列表在构造时经 `List.copyOf` 固定。按下标访问结构件，省去为每个查询创建列表迭代器。每一步仍读取当前包围盒并测试目标，首个命中即结束。结构移动后不会读到先前包围盒。
+
+#### W10　单次扫描合并结构包围盒
+
+`calculateBoundingBox` 复制首个包围盒，再逐件扩展新的结果，绕开流、映射和收集过程。不会覆盖原件。首个包围盒若为子类，使用原合并入口复制，避免依赖可能被重写的坐标访问器。可为空的旧版容器仍走原空集合处理。
+
+#### W11　结构模板的已命中分类直接返回
+
+模板 `StructureTemplate.Palette.blocks` 按方块查缓存。已有列表直接返回同一个对象，省去为命中构造计算回调。未命中仍通过原并发映射的 `computeIfAbsent` 原子建立列表。首次请求多做一次查表，重复模板或拼图块较多时更值得测量。
+
+### 生成高度图
+
+#### W12　用位掩码记录当前列还缺哪些高度
+
+针对核对过的 26.3 及以后构建的 `Heightmap.primeHeightmaps`。对于包含 1–31 项的 `EnumSet`，按枚举顺序建立一次高度图数组，每列用整数位记录仍待处理的图。按最低有效位顺序访问谓词，命中就清位，不再为每列复制、删除和搬移列表项。最后一项完成后进入下一列。较早构建初始化与遍历结构不同，保留原函数。空集合和其他集合实现也保留原路径。
+
+### 研究依据与验证
+
+- [C2ME 的角点精度检查](https://github.com/RelativityMC/C2ME-fabric/blob/f8ff37722bbf33b8b1f29347c15b2d0835b08561/src/jmh/java/natives/accuracy/BiomeAccessAccuracy.java)提供了逐次比较坐标结果的例子。[C2ME 访问层](https://github.com/RelativityMC/C2ME-fabric/blob/f8ff37722bbf33b8b1f29347c15b2d0835b08561/c2me-opts-natives-math/src/main/java/com/ishland/c2me/opts/natives_math/mixin/MixinBiomeAccess.java)中有关替换的片段在该提交中被注释掉了。[Leaf 归档补丁](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/removed/1.21.3/server/0063-Moonrise-Optimise-BiomeManager-getFiddle.patch)研究的是单次扰动值计算。W01 复用的是多个候选共享的中间计算。
+- [Moonrise 区段统计](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/block_counting/BitStorageMixin.java)还需保存随机刻方块的位置。W06 仅替换只需要频次的计数入口，保留 Moonrise 的坐标统计。[Lithium 高度图更新](https://github.com/CaffeineMC/lithium/blob/fbfec7183add28abc45f90f8a28e3685ca8c72ec/common/src/main/java/net/caffeinemc/mods/lithium/common/world/chunk/heightmap/CombinedHeightmapUpdate.java)按条件缩小待更新集合。W12 对应批量初始化场景，保留原谓词顺序。
+
+| 对照项目 | 每个端点的记录 | 验证范围 |
+|---|---|---|
+| W01、W02 | 80,000 个坐标，10,000 个气候距离 | 代理采样器记录最终坐标，气候使用固定节点和不同输入 |
+| W03、W04 | 1,800 组整字，3,600 个极值 | 九种世界高度，随机高位和尾字 |
+| W05、W06 | 16,384 次区段写入，891 条统计回调 | 原状态、随机刻标志与回调顺序 |
+| W07、W08 | 2,250 次落水口检查，256 次属性组合 | 水、岩浆、内存邻接读取次数、作物年龄与箱子朝向 |
+| W09–W11 | 4,000 个点，20 个包围盒，80 次缓存命中 | 矿井房间和空模板的重复访问 |
+| W12 | 47 份高度图 | 一个区段的内存原型区块。旧端保留原方法 |
+
+源码包的 `verify/ProbeWorld.java` 使用实际 Paper 类和内存测试数据。在 1.21.11 #133 与 26.4.1 #90 分别比较原类和启用本组改写的输出，同一版本的 12 组摘要均相同。复验时按[构建说明](#pg-build)准备对应实现类和依赖，分别在独立 JVM 中运行 `ProbeWorld`，逐行对照 `RESULT`。仅初始化注册表，未运行服务端主程序。实服验收仍需用同一世界种子比较地形、群系、结构边界、作物与液体装置，并测量生成耗时和分配率。
+
+[回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/world7.md)
+
+---
+
+<a id="pg-network7"></a>
+
+## 区块追踪、网络与 NBT
+
+**适用范围**　N01 / N02 仅作条件路径展示，未计入 51 项。调用入口或触发条件的限制见[排除说明](#pg-directions)。
+
+这组优化面向区块可见性计算、出站字段、NBT 数据与资源标识符。安装 [Core](#pg-core) 并重启后，执行 `/pulse core` 检查 `network` 组。基础插件可以独立运行。6.0 的区段和变长整数改动仍归 [chunk 与 packet](#pg-networkio)。每个编号表示独立的计算或存储方式，同一方式应用到不同数组类型仍共用一个编号。
+
+### 区块追踪
+
+#### N01 按列计算视野差集
+
+玩家切换区块时，`ChunkTrackingView.difference` 要按顺序告诉调用方哪些坐标开始进入视野、哪些离开。原实现对相交视野的联合包围矩形逐格检查两次。对于标准 `Positioned` 视野，固定 X 后，满足距离条件的 Z 必为一个连续区间。Core 计算新旧区间的两个端点，按坐标顺序只发出两者不重叠的部分。半径为 d 时使用 `d² − 1` 处理严格小于号，同时保留两格边距与原 X、Z 遍历顺序。
+
+| 相同视距，向东移动一个区块 | 原逐格包含判断次数 | 新算法处理列数 | 两者相同的增减回调数 |
+|---|---|---|---|
+| 8 | 760 | 20 | 38 |
+| 16 | 2,520 | 36 | 70 |
+| 32 | 9,112 | 68 | 134 |
+
+这是指定几何输入的操作数。仍需计算每列的范围和执行全部增减回调。只处理 1 到 128 的视距、中心各轴绝对值不超过 2,000,000 且包围框相交的标准视野。其他情况回原方法。小半径和大幅跳跃的收益可能很小。
+
+#### N02 用最近点判断矩形邻域
+
+当 `containsChunkAround` 查询一个矩形内是否至少有一个可见区块时，将视野中心的两轴分别夹到矩形边界内。可见性随每轴距离单调变化，所以只需调用一次原始 `contains`。例如完全位于视野外的 9×9 区域从 81 次检查减少到 1 次。已核对的构建中，仅 26.4 #71、26.4.1 #74 与 #90 有这个入口。非标准视野、负数扩展、超过 1,024 格的单侧扩展或异常坐标仍按原逻辑处理。
+
+两项都保留发送目标、可见半径和回调顺序，不更改区块票据、模拟距离与地形生成。部分 Paper 路径通过 Moonrise 维护区块，可能不会进入这两个方法。核对是否适用时可从 [Paper 的 ChunkMap 接入点](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/server/level/ChunkMap.java.patch#L72-L94) 与当前负载调用栈开始。
+
+### 出站编码
+
+#### N03 短 ASCII 文本直接写入
+
+`Utf8String.write` 原先申请临时 ByteBuf，编码后再复制进目标缓冲区。纯 ASCII 的 UTF-8 字节数等于字符串长度。对于长度不超过 4,096 的不可变 String，在字符限制和 UTF-8 字节限制均满足、目标可写且至少有长度加 5 的可用空间时，直接写 VarInt 长度和 ASCII 数据。中文、表情、可变字符序列、过长输入、只读或紧边界缓冲区仍由原编码器处理。用额外的字符判定换取一次临时缓冲区申请与复制的消除。
+
+#### N04 枚举集合直接生成掩码
+
+`FriendlyByteBuf.writeEnumSet` 仍按枚举声明顺序测试成员。直接向最终字节数组的相应位写 1，避免创建 BitSet、其内部 long 数组及后续转换。首个枚举占第一字节的最低位，最后一个字节多余的高位保持为零。仅对标准 FriendlyByteBuf 和 RegistryFriendlyByteBuf 启用，其他子类继续调用原来的可覆盖方法。
+
+[Velocity 的出站字符串](https://github.com/PaperMC/Velocity/blob/e91d99da3b8f62f3e668799ea81037338589d08a/proxy/src/main/java/com/velocitypowered/proxy/protocol/ProtocolUtils.java#L317-L321) 展示了先得到长度再写入的方式。这里没有改动帧边界、压缩阈值、加密流程、入站检查或跨玩家共享数据。两项都只减少构造数据包的 CPU 和临时内存，网络字节数保持不变。
+
+### NBT 容器
+
+#### N05 复用单次遍历的键值游标
+
+`CompoundTag.sizeInBytes` 和普通 `write(DataOutput)` 对实际类型恰为 fastutil Object2ObjectOpenHashMap 的表使用可复用游标。大小统计无需每项创建独立条目，写入时直接得到值，消除逐键再查表。游标在下一项前消费完毕，保留顺序、按名称写入与结束标记。普通 Map 和子类保留其原遍历。参见 [Paper 的复制路径](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/nbt/CompoundTag.java.patch#L27-L35) 和 [Moonrise 的写入路径](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/nbt_rw/CompoundTagMixin.java#L38-L65)。
+
+#### N06 不可变标量列表整批复制
+
+`ListTag.copy` 检查底层恰为 ArrayList、长度至少 8 的列表。若全部元素实际类型相同，且为 IntTag、ByteTag、LongTag 或 StringTag，逐项调用 `copy` 只会返回原对象。直接复制引用数组，返回独立可修改的新列表。检查类型仍需线性时间，省去逐项复制调用与逐次追加。含可变数组、嵌套容器、空引用或混合元素的列表保留深复制。
+
+#### N07 直接取得指定类型的子容器
+
+`getCompoundOrEmpty` 和 `getListOrEmpty` 在原表查询后直接检查实际类型，命中返回该子容器本身。原先成功路径要先构造 Optional 再解包。缺失或类型错误时仍创建全新的空容器。不会把多个调用的默认值合并到同一个对象。
+
+### SNBT 与二进制数据
+
+#### N08 单次扫描判断键名是否需要引号
+
+`StringTagVisitor` 处理键名时，保留原始 true 与 false 的大小写检查，将已核对的固定 ASCII 正则替换成一次字符扫描。首字符只允许英文字母、点和下划线，后续额外允许数字、加号和减号。省去每个键的 Matcher 分配。空键、非 ASCII 键和特殊符号仍会进入转义流程。
+
+#### N09 将字符串直接追加到输出
+
+`StringTagVisitor.visitString` 直接把输出构建器交给 `StringTag.quoteAndEscape`。无控制字符、引号和反斜线的普通文本一次追加整个字符串，避免中间构建器和字符串。转义字符仍按原有引号选择和编码方式处理。若特殊字符接近结尾，预检查本身也有成本。
+
+#### N10 按绝对位置读取字节缓冲区
+
+`NbtOps.createByteList` 读取的是完整容量。若 limit 已等于 capacity，按绝对下标直接读入新数组，省去 duplicate 视图。limit 较小时仍复制视图后清除该视图的限制。保留原缓冲区的位置、标记和限制，返回数组继续独立持有数据。
+
+### 资源标识符
+
+#### N11 复用短标识符文本
+
+`Identifier.toString` 对长度不超过 128 的 `namespace:path` 延迟保存一次拼接结果，后续可直接返回。标识符本身不可变。增加一个实例引用字段，短文本可能保留到标识符回收。没有全局缓存，多个线程首次访问时允许重复计算。对照 [Leaf 标识符补丁](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-server/minecraft-patches/features/0272-Cache-identifier-toString-and-hash.patch#L27-L38)，这里只保留短文本，不缓存哈希。
+
+#### N12 合并本地化键拼接
+
+带前缀或前后缀的 `Identifier.toLanguageKey` 从两层字符串拼接改为单次拼接，直接使用命名空间和路径。保留点号和空值转换语义。避免创建中间的 `namespace.path`，无需保留任何语言或玩家状态。只改写符合预期分隔符和参数签名的调用。
+
+### 列表写出与数组编辑
+
+#### N13 内联混合列表的匿名复合标签
+
+普通 `ListTag.write(DataOutput)` 在混合列表中用空键复合标签包装非复合元素。现在按相同次序直接写类型、空键、值和结束标记，省去临时 CompoundTag 和单条目 Map。已有空键包装的元素仍再包一层，普通复合标签直接传递。参照 [Moonrise 的列表写出](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/nbt_rw/ListTagMixin.java#L65-L89)。已走 Moonrise 专用写入的路径不会重复经过这项优化。
+
+#### N14 直接搬移原始数组切片
+
+删除 ByteArrayTag、IntArrayTag 或 LongArrayTag 中的一项时，在原先取出该项并完成下标检查后，直接建立已知类型的目标数组，复制前后两段有效数据。省去通用数组删除工具的类型分派。仍需分配新数组并搬移其余元素，删除顺序、返回值及原数组持有者看到的数据保持不变。
+
+### 复核与回退
+
+- `NetworkPassTest` 对照逐格视野算法、矩形边界、所有 UTF-16 单元作为首字符和后续字符的键名、转义、缓冲区标记、容器回退与数组删除顺序。
+- 使用 1.21.11 #133 和 26.4.1 #90 的实际类，分别比较未修改与改写后的结果。每端 2,048 组视野差分、195 组 UTF-8 输入、17 个枚举的全部 131,072 个子集、512 轮 NBT 与标识符组合。26.4.1 另测 65,536 个矩形。各版本前后结果文件逐字节一致。
+- `verify/NetworkProbe.java` 需要与构建匹配的实现类和运行依赖。按[复核步骤](#pg-build)编译，传一个输出文件名。测试只引导注册表，不启动服务器主程序。分别加和不加 Core 参数运行，比较二进制文件，检查日志中 `transformed` 是否从 false 变为 true。
+- 在服务器副本测试跨区块移动、传送、物品存档、计分板和协议转换。需排除该组时在 `-jar` 前加 `-Dpulseguard.core.disable=network` 并重启。按类整体保留，可能连带排除 FriendlyByteBuf 中的其他改动。实服吞吐量、MSPT 和带宽仍需在相同负载下独立测量。
+
+[回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/network7.md)
+
+---
+
+<a id="pg-foundation7"></a>
+
+## 空间扫描、计划刻与常用算法
+
+**适用范围**　F07 / F09 / F15 仅作条件路径展示，未计入 51 项。调用入口或触发条件的限制见[排除说明](#pg-directions)。
+
+本页 15 项属于 `foundation` 组。前提是装有匹配的 [Core](#pg-core)。在服务端启动行加入 `-Dpulseguard.core.disable=foundation` 并重启可撤回这一组。改动只作用于列出的内部方法。建议用 [spark](https://docs.papermc.io/paper/profiling/) 先确认对应路径是否占用 CPU 或分配内存。
+
+### 从方块扫描到坐标转换
+
+| 编号 | 原理 | 需要核对的边界 |
+|---|---|---|
+| F01 | `Cursor3D.advance` 逐格沿 X 前进，到行尾才向 Y 进位，平面结束再向 Z 进位。原先每个位置都要做两次整数除法和两次取余 | 扫描次序、边角分类与终止位置不变。宽高异常或计数溢出时回到原路径 |
+| F02 | `SectionPos.blockToSection` 直接保留高 22 位 X，将 Z 的有效位组整体移到目标位置，单独扩展带符号的 Y | 负高度必须保留符号。测试覆盖全部 4,096 种打包高度和随机水平坐标 |
+| F03 | `Mth.wrapDegrees` 输入在左闭右开区间 [-180,180) 内时直接返回，省去浮点余数运算 | 180 仍归一为 -180。负零、无穷和 NaN 与原实现对照，不降低角度精度 |
+| F04 | `Mth` 用前导零计数求整数位宽。向上取整使用 n−1 的位宽。向下取整直接取最高有效位 | 非正数的对数交给原方法，容量上界保留 32 位溢出规则。三个相关入口归为同一项 |
+| F05 | `ARGB.average` 保留两个颜色共同的位，只将不同位向右移动，并屏蔽四个通道的最低位 | 等于分别对四个通道求整数平均，包含透明度。不使用近似色表 |
+
+### 纯文本、换行与过滤
+
+- **F06 格式码预检**。`StringUtil.stripColor` 用字符串搜索定位格式引导符。找不到时直接返回，有标记时保留 Paper 的完整正则替换。包含大量样式的文本可能需要额外搜索。
+- **F07 换行语法**。行数扫描将 CRLF 合作一次，保留单独的 CR、LF、垂直制表、换页、NEL 与两个 Unicode 分隔符。判尾只看最后一个字符。空字符串仍为零行。
+- **F08 文本过滤**。逐字符调用相同的字符许可方法，遇到第一个被剔除字符才建立构建器，随后整段追加有效内容。保留允许换行参数以及 UTF-16 代理项，不绕过聊天验证或协议长度检查。
+
+### 容器和队列
+
+- **F09 动态列表清空**。仅限实际类型为 `NonNullList`、底层为普通 `ArrayList` 且没有默认值的动态列表。直接清空底层数组，省去逐个从头删除产生的搬移。固定槽位、子类、自定义后端走原方法。不能据此推断所有箱子的清空都加速。
+- **F10 环形队列**。`ArrayListDeque` 常见下标用一次范围检查或减法处理回绕，超出范围仍取余。扩容时从队头开始按最多两段拷贝。队头可能超过数组长度，先归一化再计算分段。自定义子类保留逐项读取。
+- **F11 计划刻查询**。`LevelChunkTicks` 的位置集合为空且位置恰好为普通 `BlockPos` 时直接返回 false。可变坐标和子类仍会执行原有坐标复制，避免漏掉定制行为。非空索引仍执行完整查询。
+- **F12 计划刻保存**。零个或一个活动条目时，先复制待恢复记录，然后按需转换唯一条目。保留 `lastSaved`、相对延迟和原队列内容。多个活动条目仍使用该构建自己的顺序。与 [Lithium 调度索引](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/world/tick_scheduler/LevelChunkTicksMixin.java) 和 [Moonrise 脏状态](https://github.com/Tuinity/Moonrise/blob/137501be6ca0ef35643e8159950a4fcf32f24411/src/main/java/ca/spottedleaf/moonrise/mixin/chunk_system/LevelChunkTicksMixin.java) 相比，本组不更换队列和存档协议。
+
+### 地图、抽样与实体分类
+
+- **F13 地图像素**。服务端为一个观察者构造变更矩形时，在当前像素缓冲区按行复制，整宽矩形一次复制，单列直接跨行读取。仍创建独立结果，保留每名玩家自己的渲染结果。与 [Paper 地图补丁](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java.patch) 和 [Lithium 展示框地图](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/entity/framed_maps/MapItemSavedData$HoldingPlayerMixin.java) 对照后，没有共享最终地图包。自动化测试覆盖 3,000 个矩形，未模拟自定义地图渲染插件。
+- **F14 大型权重表**。`WeightedList.Compact` 在构造时为至少 128 项的合法权重建立累计上界，每项多用一个 int。抽中第一项时直接返回，否则二分找第一个严格大于票号的上界。保留零权重、随机调用次数与票号对应关系。小表、异常权重和越界票号沿用原始循环。[Paper 选择器](https://github.com/PaperMC/Paper/blob/3e9f9805c77372666feb7ad6dca14d9b50855581/paper-server/patches/sources/net/minecraft/util/random/WeightedList.java.patch) 和 [Leaf 成员查询](https://github.com/Winds-Studio/Leaf/blob/551302c55a744c1cd0880d3848fa57762a8093f2/leaf-archived-patches/work/server/minecraft-patches/features/0239-Use-HashedList-on-WeightedList.patch) 展示了不同的使用场景。新索引适用于大量重复抽取，构造一次只抽一次时可能不划算。
+- **F15 实体分类桶**。只有基础类型桶时，`ClassInstanceMultiMap` 直接检查基础类型并修改原列表。创建第二种索引后恢复通用更新流程，保留每个桶的内容和次序。对照 [Lithium 实体分类](https://github.com/CaffeineMC/lithium/blob/ebae7d236cb78b2fbf7b5a67b010da154398bb15/common/src/main/java/net/caffeinemc/mods/lithium/mixin/chunk/entity_class_groups/ClassInstanceMultiMapMixin.java)，本版不持久缓存世界实体。
+
+### 复验
+
+在[构建环境](#pg-build)中使用 `verify/FoundationProbe.java`，命令与 `CodecProbe` 相同，替换类名和输出文件名即可。两端分别覆盖 945 个扫描范围、15 万组数值与坐标、1 万组文本、5,000 次环形操作和 5,806 个抽取票号。另校验动态列表、固定列表、分类索引及计划刻。探针载入 20 个改写位置，地图像素独立通过 `FoundationTest` 测试。计时详见[性能实验](#pg-performance)。
+
+[回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/foundation7.md)
 
 ---
 
@@ -321,7 +772,7 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar 
 
 ### 启用、识别与回退
 
-按 [Core 安装说明](#pg-core) 在启动命令的 `-jar` 前加入 `-javaagent:PulseGuard-Core-6.0.0.jar`。这组改动依赖 Core，无需启用农场或机器干预。检查 `/pulse core` 和[位置清单](#pg-sites)。完整覆盖需要 `AABB` 和 `VoxelShape` 两个类分别通过输入及输出指纹检查并加载。计数代表类加载时的处理，无法表明某个服务器经常走到这些方法。
+按 [Core 安装说明](#pg-core) 在启动命令的 `-jar` 前加入 `-javaagent:PulseGuard-Core-7.0.0.jar`。这组改动依赖 Core，无需启用农场或机器干预。检查 `/pulse core` 和[位置清单](#pg-sites)。完整覆盖需要 `AABB` 和 `VoxelShape` 两个类分别通过输入及输出指纹检查并加载。计数代表类加载时的处理，无法表明某个服务器经常走到这些方法。
 
 回退时先停服，移除启动参数并重启。`/pulse mode observe` 和 `/pulse reload` 都无法撤销启动期的类变更。其他修改命中判定或空间计算的代理需要独立做兼容性验证。
 
@@ -370,11 +821,11 @@ java -Dpulseguard.core.disable=hopper,wire -javaagent:PulseGuard-Core-6.0.0.jar 
 probe_dir=$(mktemp -d)
 javac -proc:none -cp "$PAPER_CP" -d "$probe_dir" verify/GeometryProbe.java
 java -Xverify:all -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/base.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" GeometryProbe "$probe_dir/core.bin"
 cmp "$probe_dir/base.bin" "$probe_dir/core.bin"
 ~~~
 
-确认 Core 的类指纹与对应构建匹配。没有发生转换时输出也可能相同。若报找不到类，检查是否只提供了启动器或缺少运行依赖。原始结果摘要见源码中的 `evidence/core/geometry-summary.txt`。
+确认 Core 的类指纹与对应构建匹配。没有发生转换时输出也可能相同。若报找不到类，检查是否只提供了启动器或缺少运行依赖。原始结果摘要见源码中的 `evidence/core/6.0.0/geometry-summary.txt`。
 
 ### 实服如何验收
 
@@ -394,7 +845,7 @@ cmp "$probe_dir/base.bin" "$probe_dir/core.bin"
 
 ### 启用和确认
 
-按 [Core 安装说明](#pg-core) 把 `-javaagent:PulseGuard-Core-6.0.0.jar` 放在 `-jar` 前，完整重启。普通插件单独安装时不会改动这些内部方法。先让漏斗实际搬运物品，再放置和通电红石粉，执行 `/pulse core` 查看 Core 状态。下表中的名称可在[改写位置清单](#pg-sites)和验证结果里查找。不同版本或服务端分支可能绕过某个方法，匹配到方法也不能说明它在当前负载下很热。
+按 [Core 安装说明](#pg-core) 把 `-javaagent:PulseGuard-Core-7.0.0.jar` 放在 `-jar` 前，完整重启。普通插件单独安装时不会改动这些内部方法。先让漏斗实际搬运物品，再放置和通电红石粉，执行 `/pulse core` 查看 Core 状态。下表中的名称可在[改写位置清单](#pg-sites)和验证结果里查找。不同版本或服务端分支可能绕过某个方法，匹配到方法也不能说明它在当前负载下很热。
 
 | 改写标识 | 省掉的工作 | 容易触发的场景 |
 | --- | --- | --- |
@@ -504,20 +955,20 @@ Paper 把状态分为空、已有物品但未满、全满。它在空槽后遇�
 
 ## Core 逐方法改写清单
 
-PulseGuard Core 6.0.0 在每个核对过的构建上新增七组共 16 处改写。下表按 Paper 构建分开统计。一次代码替换计一个位置，同一算法可能用于多个位置。位置数无法反映执行频率、功能数量或省下的时间。
+本页是发布 JAR 的逐方法审计记录。功能请看[按机制归类的清单](#pg-directions)。同一算法出现在多个方法或多个构建时仍共用一个编号。通用位置和 6.0 七组改动计入既有位置。
 
 ### 先确定构建
 
-| 编号 | Paper 构建 | 目标类 | 通用位置 | 七组位置 | 合计 | 额外跳过类 |
+| 编号 | Paper 构建 | 目标类 | 既有位置 | 本次位置 | 全部位置 | 额外跳过类 |
 |---|---|---|---|---|---|---|
-| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 100 | 104 | 16 | 120 | 0 |
-| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 100 | 104 | 16 | 120 | 0 |
-| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 100 | 104 | 16 | 120 | 0 |
-| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 101 | 105 | 16 | 121 | 0 |
-| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 102 | 107 | 16 | 123 | 1 |
-| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 103 | 110 | 16 | 126 | 1 |
-| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 103 | 110 | 16 | 126 | 1 |
-| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 103 | 110 | 16 | 126 | 1 |
+| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 139 | 120 | 65 | 185 | 1 |
+| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 139 | 120 | 65 | 185 | 1 |
+| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 139 | 120 | 65 | 185 | 1 |
+| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 140 | 121 | 65 | 186 | 0 |
+| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 142 | 123 | 66 | 189 | 1 |
+| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 143 | 126 | 67 | 193 | 1 |
+| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 143 | 126 | 67 | 193 | 1 |
+| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 143 | 126 | 67 | 193 | 1 |
 
 构建链接指向 Paper 元数据。先找到完整版本和构建号，再按编号在下方查找。`A–H` 表示包含两端的八个构建。类名省略了 `net.minecraft.` 前缀。相同类、方法和目标的重复记录合并在一行，最后一列是单个构建内的替换次数。`writeOld` 和 `writeSlow` 等跨版改名分别列出。
 
@@ -769,6 +1220,99 @@ PulseGuard Core 6.0.0 在每个核对过的构建上新增七组共 16 处改写
 
 源码包 `evidence/core` 中保留了带完整包名的逐构建记录。核对时按上表所列构建号选择对应文件。
 
+### 7.0 · mob
+
+[专题与测试](#pg-mob7)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `world.entity.ai.sensing.Sensing.<init>` | `M01.sightCapacity` | A–H | 1 |
+| `world.entity.ai.sensing.NearestLivingEntitySensor.doTick` | `M02.stableRanking` | A–H | 1 |
+| `world.entity.ai.attributes.AttributeInstance.calculateValue` | `M03.unmodified` | A–H | 1 |
+| `world.level.pathfinder.PathFinder.findPath` | `M04.pathOrdering` | A–H | 1 |
+| `world.level.pathfinder.BinaryHeap.clear` | `M05.releaseHeap` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.checkNeighbourBlocks` | `M06.hazardTable` | A–H | 1 |
+| `world.level.pathfinder.WalkNodeEvaluator.hasCollisions` | `M07.collisionFunction` | A–H | 1 |
+| `world.phys.shapes.BitSetDiscreteVoxelShape.withFilledBounds` | `M08.voxelRanges` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.firstFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.shapes.DiscreteVoxelShape.lastFull` | `M09.columnBits` | A–H | 1 |
+| `world.phys.Vec3.projectedOn` | `M10.scalarProjection` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.isFullContainer` | `M11.linearSlots` | A–H | 1 |
+| `world.level.block.entity.HopperBlockEntity.entityInside` | `M12.intakeOverlap` | A–H | 1 |
+| `world.entity.item.ItemEntity.areMergable` | `M13.itemPrefilter` | A–H | 1 |
+
+### 7.0 · world
+
+[专题与测试](#pg-world7)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `world.level.biome.BiomeManager.getBiome` | `W01.cornerPrefix` | A–H | 1 |
+| `world.level.biome.Climate$RTree$Node.distance` | `W02.sevenAxes` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.fill` | `W03.replicatedLightFill` | A–H | 1 |
+| `world.level.lighting.ChunkSkyLightSources.getHighestLowestSourceY` | `W04.packedLightMaximum` | A–H | 1 |
+| `world.level.chunk.LevelChunkSection.setBlockState` | `W05.identicalSectionWrite` | A–H | 1 |
+| `world.level.chunk.PalettedContainer.count` | `W06.paletteHistogram` | A–H | 1 |
+| `world.level.material.FlowingFluid$SpreadContext.isHole` | `W07.fluidHoleBits` | A–H | 1 |
+| `world.level.block.state.StateHolder.cycle` | `W08.propertySuccessor` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.isInsidePiece` | `W09.pieceMembership` | A–H | 1 |
+| `world.level.levelgen.structure.pieces.PiecesContainer.calculateBoundingBox` | `W10.pieceEnvelope` | A–H | 1 |
+| `world.level.levelgen.structure.templatesystem.StructureTemplate$Palette.blocks` | `W11.templateHit` | A–H | 1 |
+| `world.level.levelgen.Heightmap.primeHeightmaps` | `W12.heightmapMask` | E–H | 1 |
+
+### 7.0 · network
+
+[专题与测试](#pg-network7)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `server.level.ChunkTrackingView.difference` | `N01.columns` | A–H | 1 |
+| `server.level.ChunkTrackingView.containsChunkAround` | `N02.nearest` | F–H | 1 |
+| `network.Utf8String.write` | `N03.ascii` | A–H | 1 |
+| `network.FriendlyByteBuf.writeEnumSet` | `N04.enumMask` | A–H | 1 |
+| `nbt.CompoundTag.sizeInBytes` | `N05.entryCursor` | A–H | 1 |
+| `nbt.CompoundTag.write` | `N05.entryCursor` | A–H | 1 |
+| `nbt.ListTag.copy` | `N06.bulkScalarCopy` | A–H | 1 |
+| `nbt.CompoundTag.getCompoundOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.CompoundTag.getListOrEmpty` | `N07.typedLookup` | A–H | 1 |
+| `nbt.StringTagVisitor.handleKeyEscape` | `N08.keyGrammar` | A–H | 1 |
+| `nbt.StringTag.quoteAndEscape` | `N09.directQuote` | A–H | 1 |
+| `nbt.StringTagVisitor.visitString` | `N09.directQuote` | A–H | 1 |
+| `nbt.NbtOps.createByteList` | `N10.absoluteRead` | A–H | 1 |
+| `resources.Identifier.toString` | `N11.identifierText` | A–H | 1 |
+| `resources.Identifier.toLanguageKey` | `N12.fusedKey` | A–H | 2 |
+| `nbt.ListTag.write` | `N13.inlineWrapper` | A–H | 1 |
+| `nbt.ByteArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.IntArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+| `nbt.LongArrayTag.remove` | `N14.primitiveSlices` | A–H | 1 |
+
+### 7.0 · foundation
+
+[专题与测试](#pg-foundation7)
+
+| 类与方法 | 机制 | 构建 | 每版位置 |
+|---|---|---|---|
+| `core.Cursor3D.advance` | `F01-carry` | A–H | 1 |
+| `core.SectionPos.blockToSection` | `F02-packedSection` | A–H | 1 |
+| `util.Mth.wrapDegrees` | `F03-degreeRange` | A–H | 2 |
+| `util.Mth.ceillog2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.log2` | `F04-bitLength` | A–H | 1 |
+| `util.Mth.smallestEncompassingPowerOfTwo` | `F04-bitLength` | A–H | 1 |
+| `util.ARGB.average` | `F05-colorAverage` | A–H | 1 |
+| `util.StringUtil.stripColor` | `F06-formatMarker` | A–H | 1 |
+| `util.StringUtil.endsWithNewLine` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.lineCount` | `F07-lines` | A–H | 1 |
+| `util.StringUtil.filterText` | `F08-cleanRuns` | A–H | 1 |
+| `core.NonNullList.clear` | `F09-linearClear` | A–H | 1 |
+| `util.ArrayListDeque.copyCount` | `F10-ringSegments` | A–H | 1 |
+| `util.ArrayListDeque.getIndex` | `F10-ringSegments` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.hasScheduledTick` | `F11-emptyTickIndex` | A–H | 1 |
+| `world.ticks.LevelChunkTicks.pack` | `F12-tinyTickSave` | A–H | 1 |
+| `world.level.saveddata.maps.MapItemSavedData$HoldingPlayer.createPatch` | `F13-pixelRows` | A–H | 1 |
+| `util.random.WeightedList$Compact.get` | `F14-prefixWeights` | A–H | 1 |
+| `util.ClassInstanceMultiMap.add` | `F15-baseBucket` | A–H | 1 |
+| `util.ClassInstanceMultiMap.remove` | `F15-baseBucket` | A–H | 1 |
+
 [回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/sites.md)
 
 ---
@@ -800,12 +1344,12 @@ PulseGuard Core 6.0.0 在每个核对过的构建上新增七组共 16 处改写
 | `/pulse doctor` | 按堆、GC 时间增量、区块载入与新建、孤立慢峰和持续过载给出建议。建议不会自动执行。 |
 | `/pulse incidents` | 倒序显示最近 12 条异常，内存最多保留 32 条。包括负载切换、短时保护和分组慢峰。相邻慢 tick 可能合并。 |
 | `/pulse report` | 排队写入 `plugins/PulseGuard/reports/pulse-<毫秒时间戳>.html`。全服同时只写一份，冷却 10 秒，结果看日志。报告含世界名、坐标和可能的调用栈，分享前先检查。 |
-| `/pulse core` | 查看 Core 6.0.0 是否启动、类处理数、指纹不符、转换异常、各类优化点、启动排除组及因此保留的原类数。数字在类加载时累计，无法直接换算为运行次数或节省的毫秒。 |
+| `/pulse core` | 查看 Core 7.0.0 是否启动、类处理数、指纹不符、转换异常、各类优化点、启动排除组及因此保留的原类数。数字在类加载时累计，无法直接换算为运行次数或节省的毫秒。 |
 | `/pulse engine` | 显示离线工具预览命令与当前服务端是否支持区块生成状态查询。此游戏指令只读，实际配置修改由独立命令完成。 |
 
 报告先在主线程复制模块快照，再异步写入本地。曲线最多保留 360 个采样点。在 20 TPS 且连续运行时约覆盖 30 分钟。检查长尾卡顿应同时看 P95、P99、峰值和慢 tick 比例，单看均值容易漏掉短暂停顿。
 
-Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar` 之前并列使用 `-Dpulseguard.core.disable=path,collision` 与 `-javaagent:PulseGuard-Core-6.0.0.jar`，重启后用 `/pulse core` 核对。`/pulse mode observe` 和 `/pulse reload` 均不会改变已加载的类。查看[七个可排除组](#pg-config)及[安装步骤](#pg-core)。
+Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar` 之前并列使用 `-Dpulseguard.core.disable=path,collision,mob` 与 `-javaagent:PulseGuard-Core-7.0.0.jar`，重启后用 `/pulse core` 核对。`/pulse mode observe` 和 `/pulse reload` 均不会改变已加载的类。查看[十一个可排除组](#pg-config)及[安装步骤](#pg-core)。
 
 ### 查找热点与核实区块
 
@@ -950,10 +1494,10 @@ Core 开关需在启动时设置。要排查寻路和碰撞问题，可在 `-jar
 以下命令在系统终端运行。用实际文件名替换 JAR 路径。`plan` 只读。操作前停服并备份，`--offline` 表示操作者已确认停服。每次 `apply` 或 `undo` 只接收一个小写选项。示例后两行分别是应用和回退，按需要执行。
 
 ```text
-java -jar plugins/PulseGuard-6.0.0.jar plan
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
-java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 ```
 
 `regions <目录> --offline` 只读抽查区域元数据。使用服务器根目录内、最多 12 层且以 `region`、`entities` 或 `poi` 结尾的相对路径，不接受链接或路径跳转。最多浏览 4096 个目录项、64 个候选区域文件，单个超过 512 MiB 跳过。结果包括压缩类型、外部引用和未引用扇区。未引用扇区可供后续写入复用，不宜直接当作可释放空间。
@@ -1208,7 +1752,7 @@ java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
 
 ## 原生配置、区域文件抽样与静态装饰
 
-PulseGuard 6.0.0 可在宿主机上预览九项原生设置、逐项应用或回退，也能只读抽样区域文件。游戏内的装饰命令只处理管理员当前区块中的盔甲架。应用原生设置、冻结和解冻都会留下持久变更，切换观察模式或移走 JAR 不会自动撤销。建议先备份配置和世界。
+PulseGuard 7.0.0 可在宿主机上预览九项原生设置、逐项应用或回退，也能只读抽样区域文件。游戏内的装饰命令只处理管理员当前区块中的盔甲架。应用原生设置、冻结和解冻都会留下持久变更，切换观察模式或移走 JAR 不会自动撤销。建议先备份配置和世界。
 
 ### 离线配置工具
 
@@ -1217,7 +1761,7 @@ PulseGuard 6.0.0 可在宿主机上预览九项原生设置、逐项应用或回
 在包含 `server.properties` 和 `config` 目录的**服务端根目录**打开终端。使用服务端所属账户和相同的 Java 环境。以下命令按原始 JAR 文件名编写。游戏内 `/pulse engine` 只显示帮助和区块状态接口能力。
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar plan
 ```
 
 `plan` 只读。核对文件、设置项、当前值和建议值。如果目标已经符合或有自定义值，就保持原样。先测量当前开销，再选择一项进行对比。
@@ -1225,7 +1769,7 @@ java -jar plugins/PulseGuard-6.0.0.jar plan
 下例适用于区块压缩占用较高、存储有余量且地图工具支持 LZ4 的服务器。**先正常停服并确认面板不会自动重启。** `--offline` 表示操作者已确认停服，工具不会代为停服或检测正在运行的实例。
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline
 ```
 
 再次运行 `plan` 并检查文件差异，启动后复现相同操作，比较 CPU、磁盘占用和保存延迟。应用其他选项时替换 `lz4` 即可。每次只改一项，便于判断哪一项产生了收益。
@@ -1263,7 +1807,7 @@ java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline
 需要恢复原值时，重新停服，在相同服务器根目录使用对应选项。
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
+java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline
 ```
 
 - 每次应用会在根目录创建 `.pulseguard-选项名.undo`，保存字段标识、前后值和原文件摘要。回退时检查该项记录格式和当前字段，保留其他字段的后续编辑。记录不能恢复整个文件，也无法识别同一字段先被改动又被改回的情况。不要跨服务器复制记录。
@@ -1273,11 +1817,13 @@ java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline
 
 ### 只读区域文件抽样
 
+**P04 文件头访问顺序**　复用位置表，按物理扇区检查记录头和重叠区间。用 1,000 份合成位置表与旧算法对照，包括重叠、越界和外置标记。只改善离线检查，不计入服务端优化数量。
+
 在停服后的服务端根目录运行。选择一个真实存在的目录，不同世界与版本的存档结构可能不同。下列路径是两种示例，含空格的路径加引号。
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
-java -jar plugins/PulseGuard-6.0.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar regions "world/dimensions/minecraft/overworld/region" --offline
 ```
 
 - **范围**。接受根目录内最多 12 层、以 `region`、`entities` 或 `poi` 结尾的相对目录，分别对应地形、实体和兴趣点。禁止绝对路径、`.`、`..` 和链接路径。按文件系统枚举顺序检查最多 4096 个目录项、64 个形如 `r.-1.2.mca` 的候选文件。单文件上限 512 MiB。跳过的候选也占名额。不递归，也不自动切换世界。
@@ -1286,6 +1832,8 @@ java -jar plugins/PulseGuard-6.0.0.jar regions "world/dimensions/minecraft/overw
 - **实际决策**。同一目录存在 Deflate 与 LZ4 通常可由分批改写解释。若 Deflate 仍多且采样分析显示压缩 CPU 较高，再考虑单独对照测试 `lz4`。若文件打开和关闭才是热点，结合句柄余量测试 `cache`。样本不能推算全图收益。遇到异常先检查停服状态、目录和备份。本命令不验证 NBT 完整性，也不修复或整理存档。
 
 ### 静态装饰
+
+**P05 同格检测复用**　预览和冻结时，只在本次同步命令内用 32 个槽记录当前世界、当前区块中精确方块坐标的气泡柱结果。冲突或跨界重新读取，遇到异常后退回逐架查询。解冻不建表。128 个模拟盔甲架交错占用 4 个位置时，气泡柱检查从 128 次降为 4 次。64 架仍符合资格。没有减少其他实体状态检查，离散布置的命中率可能很低。
 
 #### 选择并预览
 
@@ -1334,6 +1882,8 @@ java -jar plugins/PulseGuard-6.0.0.jar regions "world/dimensions/minecraft/overw
 ## 区块预生成
 
 想在开放新区域前补齐地形，先备份世界，再选择一个小范围试跑。PulseGuard 只在管理员启动任务后工作，玩家平时跑图不会自动触发预生成。需要去已有地点时，可以直接使用[区块准备与传送](#pg-travel)。
+
+区域任务将完整区域的遍历顺序共享给所有任务。以中心 (0,0)、半径 128 的方形任务为例，66,049 个目标中有 64 个完整区域，只有边界的 513 个目标需要各自保存一个短整数。还需小型目录和共享顺序表。这项 P02 改动降低索引构造和常驻内存，不改变遍历次序、断点格式或生成范围。
 
 ### 启动前先核对坐标
 
@@ -1428,6 +1978,8 @@ java -jar plugins/PulseGuard-6.0.0.jar regions "world/dimensions/minecraft/overw
 
 几位管理员同时前往同一处已生成的据点时，PulseGuard 会合并尚未完成的目标区块读取。其他插件也可以接入这个接口。它只处理明确提交的请求，原版 `/tp`、其他插件已有的传送和[预生成](#pg-chunks)各自照常运行。
 
+P03 在第 65 个调用者尝试加入时先移除已完成或取消的等待者。只剩已取消的调用者时，保留在途读取供后来者加入。完成或超时后如仍无人等待，就不再读取世界、区块和边界状态。原有 64 个有效等待者的上限保持不变。
+
 ### 传送到已有地点
 
 需要 `pulseguard.admin` 权限，由玩家本人在游戏中执行。下面的示例将自己的脚部放在 Y 为 90 的方块中心。请替换为事先核对过的目标。
@@ -1463,7 +2015,7 @@ java -jar plugins/PulseGuard-6.0.0.jar regions "world/dimensions/minecraft/overw
 
 #### 声明依赖
 
-把 PulseGuard JAR 作为仅编译依赖，例如在调用方 Gradle 工程的 `dependencies` 中加入 `compileOnly files('libs/PulseGuard-6.0.0.jar')`。运行时让服务端加载独立的 PulseGuard 插件，避免把它的类打入调用方 JAR。调用方的 `plugin.yml` 声明加载顺序。
+把 PulseGuard JAR 作为仅编译依赖，例如在调用方 Gradle 工程的 `dependencies` 中加入 `compileOnly files('libs/PulseGuard-7.0.0.jar')`。运行时让服务端加载独立的 PulseGuard 插件，避免把它的类打入调用方 JAR。调用方的 `plugin.yml` 声明加载顺序。
 
 ```yaml
 depend: [PulseGuard]
@@ -1527,6 +2079,8 @@ private void prepare(org.bukkit.World world, int blockX, int blockZ) {
 
 新装的 `settings.yml` 使用 `mode: adaptive`，下列影响玩法的功能默认关闭。每个功能独立启用。升级后先检查 [配置文件](#pg-config)，因为迁移可能沿用以前的设置。重视原版产量和时序的服务器可以一直关闭这些功能，单独使用 [Core](#pg-core)、[区块工具](#pg-chunks) 和 [传送准备](#pg-travel)。
 
+掉落合并 P01 使用事件内的 64 位位置集合。已满栈和已被合并的栈不再参与后续搜索。哈希仅用于选出可能的材质组，仍需逐项通过相似性和原物品检查。内存中比较了 90 组各 64 个掉落栈，覆盖第 64 位、混合材质、非合并物品、16 和 64 堆叠上限，以及保留栈对象身份。
+
 ### 安全试用
 
 1. 在世界副本上一次只改一个功能。先把文件中的 `mode` 改成 `observe`，启用所需功能并执行 `/pulse reload`。要排除特定世界，在 `excluded-worlds` 中填入区分大小写的世界名。
@@ -1559,6 +2113,8 @@ private void prepare(org.bukkit.World world, int blockX, int blockZ) {
 2 至 3 分时额外减少 1 格，4 分时额外减少 2 格，即使全服为 NORMAL 也可能生效。模拟距离影响实体和农场活动。`/pulse chunks` 的建议降距只有在相应开关都开启后才会执行。出现外部改写时插件会放弃冲突项。用 `/pulse worlds` 检查，仍加载世界中的还原失败项每 1,200 tick 重试。
 
 ### 玩家网络
+
+**P06 轮询与取值**　仅在 `network.enabled` 打开时工作。利用 Java 21 顺序集合的首项视图和 `putLast` 轮转原节点。玩家移动时跳过空闲与延迟读取，已知挂机或处于正常负载时省去延迟读取。同一次调整复用客户端视距。4,096 组固定输入下，决策和连续命中次数全部相同，Ping 读取从 4,096 次降到 1,110 次，空闲读取从 4,096 次降到 3,318 次。这些数字指 API 读取次数。
 
 启用 `network.enabled` 后，每 5 tick 最多检查 12 人，同一玩家至少间隔 60 tick。每次最多下调 2 格。只改变发给该玩家的区块范围，玩家的模拟距离与加载半径保持原值。
 
@@ -1643,27 +2199,27 @@ private void prepare(org.bukkit.World world, int blockX, int blockZ) {
 1. 在同一路线上记录保存耗时、磁盘读写、打开的文件句柄和 CPU。停服后按真实目录运行下列命令。第二条仅抽样文件头。
 
 ```sh
-java -jar plugins/PulseGuard-6.0.0.jar plan
-java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
+java -jar plugins/PulseGuard-7.0.0.jar plan
+java -jar plugins/PulseGuard-7.0.0.jar regions world/region --offline
 ```
 
-2. 若压缩确实占用 CPU、样本仍有大量 Deflate 且地图工具兼容，试 `java -jar plugins/PulseGuard-6.0.0.jar apply lz4 --offline`。如果瓶颈是反复打开文件且句柄充足，改为单独试 `java -jar plugins/PulseGuard-6.0.0.jar apply cache --offline`。
+2. 若压缩确实占用 CPU、样本仍有大量 Deflate 且地图工具兼容，试 `java -jar plugins/PulseGuard-7.0.0.jar apply lz4 --offline`。如果瓶颈是反复打开文件且句柄充足，改为单独试 `java -jar plugins/PulseGuard-7.0.0.jar apply cache --offline`。
 3. **验收**。执行相同数量的区块修改并正常保存，重启后核对方块、容器、实体和备份工具读取结果。LZ4 仅逐渐影响新写入的记录。比较保存延迟与磁盘增长，或比较区域文件开关次数与常驻内存。样本中的未引用扇区不能当作可释放容量。
-4. **停止条件**。若容量快速消耗、句柄逼近上限、读档异常或延迟变差，停服执行 `java -jar plugins/PulseGuard-6.0.0.jar undo lz4 --offline`，缓存试验则将 `lz4` 换为 `cache`。撤销 LZ4 只改变未来写入。需要全盘恢复旧格式时使用改动前备份。
+4. **停止条件**。若容量快速消耗、句柄逼近上限、读档异常或延迟变差，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo lz4 --offline`，缓存试验则将 `lz4` 换为 `cache`。撤销 LZ4 只改变未来写入。需要全盘恢复旧格式时使用改动前备份。
 
 ### 05　跑旧图时网络线程忙，客户端地形出现慢
 
 1. 运行 `/pulse network` 和 `/pulse worlds`，检查是否已有发送距离管理。固定玩家视距、路线和代理链路，记录地形完整出现时间、网络线程 CPU、出站流量与延迟。先排除新地形生成。
-2. 在服务端根目录执行 `java -jar plugins/PulseGuard-6.0.0.jar plan`。低视距玩家收到多余区块时先评估 `send`。若许多 256–511 字节的包占用压缩 CPU 且带宽有余量，可单独测试 `java -jar plugins/PulseGuard-6.0.0.jar apply threshold --offline`。较大数据包的压缩开销占主导时，另开一轮将 `threshold` 换成 `compression`。
+2. 在服务端根目录执行 `java -jar plugins/PulseGuard-7.0.0.jar plan`。低视距玩家收到多余区块时先评估 `send`。若许多 256–511 字节的包占用压缩 CPU 且带宽有余量，可单独测试 `java -jar plugins/PulseGuard-7.0.0.jar apply threshold --offline`。较大数据包的压缩开销占主导时，另开一轮将 `threshold` 换成 `compression`。
 3. **验收**。代理前后两段要分开测。检查重连、跨世界、快速转向和抵达后的区块缺口。核对模拟距离及相同站位下的农场产出。网络 CPU 下降但出站链路排队或地形出现更慢，仍判为退化。
-4. **回退**。停服执行 `java -jar plugins/PulseGuard-6.0.0.jar undo threshold --offline`，选项名换成实际应用的那一项。带宽本就饱和时保留原值。
+4. **回退**。停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo threshold --offline`，选项名换成实际应用的那一项。带宽本就饱和时保留原值。
 
 ### 06　红石阵列很忙，又不能改变时序
 
 1. 在副本中只打开 `telemetry.redstone`，保持 `limits.piston` 为 0、机器动作关闭。执行 `/pulse reload`。稳定运行一轮后用 `/pulse hot redstone` 找区块，接着用 `/pulse inspect world -20 31` 检查已加载的目标，坐标按实际结果替换。
 2. 保持两轮监听条件相同。分别在未加和已加 [Core 启动参数](#pg-core) 的副本中执行相同脉冲序列。用 `/pulse core` 确认加载状态及水平遍历处理情况。水平遍历复用既有方向顺序，不能从处理点数推算加速。
 3. **验收**。分别记录四种朝向下的活塞推出与收回顺序、观察者脉冲、比较器输出、分拣器入箱数量及 P99。每个朝向都与自己原先的行为比较。热点排名只能指示哪里发生了事件。
-4. **回退**。若时序改变、吞物品或慢刻变多，停服移除 `-javaagent:PulseGuard-Core-6.0.0.jar` 再重启复测。排查后恢复 `telemetry.redstone` 原值并 `/pulse reload`，避免高频监听长期增加开销。
+4. **回退**。若时序改变、吞物品或慢刻变多，停服移除 `-javaagent:PulseGuard-Core-7.0.0.jar` 再重启复测。排查后恢复 `telemetry.redstone` 原值并 `/pulse reload`，避免高频监听长期增加开销。
 
 ### 07　实体密集经过压力板、蛛网或气泡柱
 
@@ -1696,16 +2252,16 @@ java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
 ### 11　图片地图反复刷新时 CPU 偏高
 
 1. 确认图片插件会调用服务器地图颜色匹配接口。保留一组带渐变和透明区域的原图。固定分辨率、观看人数和刷新次数，分别记录首次渲染、后续刷新耗时和堆占用。
-2. 运行 `java -jar plugins/PulseGuard-6.0.0.jar plan`。只在 `palette` 尚可启用时停服执行 `java -jar plugins/PulseGuard-6.0.0.jar apply palette --offline`。若已经启用，检查图片插件是否自行转换颜色。
+2. 运行 `java -jar plugins/PulseGuard-7.0.0.jar plan`。只在 `palette` 尚可启用时停服执行 `java -jar plugins/PulseGuard-7.0.0.jar apply palette --offline`。若已经启用，检查图片插件是否自行转换颜色。
 3. **验收**。对比地图色块、透明区域、文字边缘和刷新顺序。将首次缓存构建成本与重复渲染分开计时。查找表本身约需 16 MiB，另有加载和构建成本。
-4. **回退**。若只有内存增长、GC 增多或图像异常，停服执行 `java -jar plugins/PulseGuard-6.0.0.jar undo palette --offline`。已生成的缓存文件会保留。
+4. **回退**。若只有内存增长、GC 增多或图像异常，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo palette --offline`。已生成的缓存文件会保留。
 
 ### 12　玩家集中登录时反复写入姓名缓存
 
 1. 先证实频繁写入的确是 `usercache.json`，同时记录认证、玩家存档和权限插件数据库的等待时间。用同一批获准测试的账号，分别记录首次登录、重复登录和正常关闭耗时。
-2. 运行 `java -jar plugins/PulseGuard-6.0.0.jar plan`。若能接受异常退出后重新查询资料的代价，停服执行 `java -jar plugins/PulseGuard-6.0.0.jar apply usercache --offline`。正常启动、测试、正常停服，再启动复查。
+2. 运行 `java -jar plugins/PulseGuard-7.0.0.jar plan`。若能接受异常退出后重新查询资料的代价，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar apply usercache --offline`。正常启动、测试、正常停服，再启动复查。
 3. **验收**。检查运行期写入次数是否下降、关闭时间是否可接受。核对姓名与 UUID、背包、白名单和权限。该项只改变资料缓存的保存时机，不应改变认证或访问控制。
-4. **回退**。若关闭变慢、强制重启常见或实际瓶颈在别处，停服执行 `java -jar plugins/PulseGuard-6.0.0.jar undo usercache --offline`。崩溃可能丢失新缓存，回退不能恢复已丢记录。不要在生产服模拟崩溃。
+4. **回退**。若关闭变慢、强制重启常见或实际瓶颈在别处，停服执行 `java -jar plugins/PulseGuard-7.0.0.jar undo usercache --offline`。崩溃可能丢失新缓存，回退不能恢复已丢记录。不要在生产服模拟崩溃。
 
 ### 留下可以复核的验收记录
 
@@ -1728,7 +2284,9 @@ java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
 
 ## 一份配置与升级迁移
 
-6.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
+7.0 的常规插件设置保存在 `plugins/PulseGuard/settings.yml`。无需选择运行方案。按需要启用文件中的独立功能，保存后执行 `/pulse reload`。插件命令的参数和字段名在中英文说明中相同。
+
+7.0 新增四组。要排查所有涉及同一子系统的改动，先读[清单](#pg-directions)。例如旧的物品感知在 `ai`，新的完整邻居排名在 `mob`。同时排查可用 `-Dpulseguard.core.disable=ai,mob`。旧的整数编码在 `packet`，新视野差集在 `network`。禁用其中一组不会自动禁用另一组。
 
 ### 从旧版本升级
 
@@ -1772,12 +2330,12 @@ java -jar plugins/PulseGuard-6.0.0.jar regions world/region --offline
 
 负载预热、短时尖峰和持续区块压力也会暂停派发。用 `/pulse chunks` 确认原因，其他范围与校验规则见[设置速查](#pg-settings)。
 
-### Core 的七个启动开关
+### Core 的 11 个启动排除组
 
-普通插件可独立运行。安装 [Core 6.0.0](#pg-core) 后，默认尝试全部匹配的优化。若要排查冲突，在现有启动命令的 `-jar` 前加入 `-Dpulseguard.core.disable=组名`。下面的示例一次排除寻路和碰撞，多个组名用英文逗号连接。
+普通插件可独立运行。安装 [Core 7.0.0](#pg-core) 后，默认尝试全部匹配的优化。若要排查冲突，在现有启动命令的 `-jar` 前加入 `-Dpulseguard.core.disable=组名`。下面同时排除寻路、碰撞和交叉涉及这两类逻辑的 mob 组，多个组名用英文逗号连接。
 
 ~~~sh
-java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.jar -jar paper.jar --nogui
+java -Dpulseguard.core.disable=path,collision,mob -javaagent:PulseGuard-Core-7.0.0.jar -jar paper.jar --nogui
 ~~~
 
 | 组名 | 对应的 Core 功能 |
@@ -1789,10 +2347,14 @@ java -Dpulseguard.core.disable=path,collision -javaagent:PulseGuard-Core-6.0.0.j
 | `wire` | 红石 |
 | `chunk` | 区块 |
 | `packet` | 网络发包 |
+| `mob` | [近邻感知、属性、碰撞、寻路与漏斗](#pg-mob7) |
+| `world` | [世界生成、天光、区段、流体与结构](#pg-world7) |
+| `network` | [视野追踪、发包、NBT 与标识符](#pg-network7)，与普通插件 `network.enabled` 独立 |
+| `foundation` | [空间、文本、容器、计划刻、地图与权重](#pg-foundation7) |
 
 - 命中排除组时保留**整个原始类**，同类中的其他改动也不输出。未命中的通用优化仍可运行。`chunk` 不会暂停手动预生成，`packet` 不会更改 `network.enabled`。
 - 出现未知组名时，本次启动的 Core 停用。核对日志和 `/pulse core` 显示的排除组、保留原类数、指纹不符及异常数。
-- 改变排除组需要完整重启。移除 `-Dpulseguard.core.disable=…` 可恢复默认行为。需要完全停用 Core 时，同时去掉 `-javaagent:PulseGuard-Core-6.0.0.jar`。插件重载和模式切换不会改变这些开关。
+- 改变排除组需要完整重启。移除 `-Dpulseguard.core.disable=…` 可恢复默认行为。需要完全停用 Core 时，同时去掉 `-javaagent:PulseGuard-Core-7.0.0.jar`。插件重载和模式切换不会改变这些开关。
 
 ### 仅检查红石活动
 
@@ -1909,26 +2471,26 @@ A 可选 10 至 600 秒，默认 120，按每秒 20 tick 换算。120 对应 2,4
 
 ## 兼容性与验证
 
-PulseGuard 6.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Paper 运行要求](https://docs.papermc.io/paper/getting-started/)，1.21.11 推荐 Java 21，表中的 26.x 使用 Java 25。主插件没有必需的前置插件。可选 [Core](#pg-core) 内含独立命名空间的 ASM 9.9.1。
+PulseGuard 7.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Paper 运行要求](https://docs.papermc.io/paper/getting-started/)，1.21.11 推荐 Java 21，表中的 26.x 使用 Java 25。主插件没有必需的前置插件。可选 [Core](#pg-core) 内含独立命名空间的 ASM 9.9.1。
 
 ### 实际核对的构建
 
-| 编号 | Paper 构建 | 目标类 | 通用位置 | 七组位置 | 合计 | 额外跳过类 |
+| 编号 | Paper 构建 | 目标类 | 既有位置 | 本次位置 | 全部位置 | 额外跳过类 |
 |---|---|---|---|---|---|---|
-| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 100 | 104 | 16 | 120 | 0 |
-| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 100 | 104 | 16 | 120 | 0 |
-| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 100 | 104 | 16 | 120 | 0 |
-| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 101 | 105 | 16 | 121 | 0 |
-| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 102 | 107 | 16 | 123 | 1 |
-| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 103 | 110 | 16 | 126 | 1 |
-| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 103 | 110 | 16 | 126 | 1 |
-| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 103 | 110 | 16 | 126 | 1 |
+| A | [1.21.11 #133](https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/133) stable | 139 | 120 | 65 | 185 | 1 |
+| B | [26.1.1 #29](https://fill.papermc.io/v3/projects/paper/versions/26.1.1/builds/29) alpha | 139 | 120 | 65 | 185 | 1 |
+| C | [26.1.2 #74](https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds/74) stable | 139 | 120 | 65 | 185 | 1 |
+| D | [26.2 #135](https://fill.papermc.io/v3/projects/paper/versions/26.2/builds/135) stable | 140 | 121 | 65 | 186 | 0 |
+| E | [26.3 #278](https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/278) stable | 142 | 123 | 66 | 189 | 1 |
+| F | [26.4 #71](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/71) alpha | 143 | 126 | 67 | 193 | 1 |
+| G | [26.4.1 #74](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/74) alpha | 143 | 126 | 67 | 193 | 1 |
+| H | [26.4.1 #90](https://fill.papermc.io/v3/projects/paper/versions/26.4.1/builds/90) beta | 143 | 126 | 67 | 193 | 1 |
 
 点击版本号可查看 Paper 构建元数据。G 和 H 同属 26.4.1，分属 alpha 与 beta。每行记录一次完整的离线检查，未排除任何组。通用位置包括枚举、水平遍历、事件、对象哈希和短路查询。合计按代码替换位置计数。详见[逐方法清单](#pg-sites)。
 
-### 七组新增改写的覆盖范围
+### 十一个可排除组
 
-下列七组在 A–H 的每个构建上都有相同数量的改写位置。执行路径取决于实际场景，例如发送数据包时不一定需要编码长整数。使用 `/pulse core` 核对当前已加载的类别。
+下表列出每个构建可改写的位置，组内有多少种机制见[新增清单](#pg-directions)。前七组沿用 6.0。每次只需排除要定位的组，见 [Core 设置](#pg-core)。
 
 | 组 | 每版位置 | 对应操作与说明 |
 |---|---|---|
@@ -1939,13 +2501,18 @@ PulseGuard 6.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Pap
 | `wire` | 2 | [红石粉](#pg-hopperwire)连接和相邻导电检查 |
 | `chunk` | 2 | [区块存储](#pg-networkio)位解包和调色板重编码 |
 | `packet` | 4 | [网络写入](#pg-networkio)的可变长整数、长度计算和固定位集 |
+| `mob` | 14 | [实体与寻路](#pg-mob7) |
+| `world` | 11–12 | [世界与光照](#pg-world7) |
+| `network` | 19–20 | [追踪与协议](#pg-network7) |
+| `foundation` | 21 | [基础与调度](#pg-foundation7) |
 
 ### 如何理解验证结果
 
-- 主插件用八套 Paper API 独立编译，每套生成的 104 个类均与发布 JAR 逐一匹配。26 组共 179 项 JUnit 测试通过。覆盖配置迁移、监听器重载、事件取消、权限、区块调度与字节码改写等场景。
+- 主插件用八套 Paper API 独立编译，每套生成的 106 个类均与发布 JAR 逐一匹配。33 组共 239 项 JUnit 测试通过。覆盖配置迁移、监听器重载、事件取消、权限、区块调度与字节码改写等场景。
 - 用 JDK 25 加载实际 Core 与每个构建的 Paper 类，再解析目标类的声明方法。A 另用 Java 21 复核。每行成功链接的类数与目标类数一致，转换错误和缺失依赖均为 0。
-- E–H 解析依赖时还加载了 `net.minecraft.world.level.levelgen.feature.Feature`。其字节码与早期版本的已知指纹不一致，Core 保留原类。该类在 E–H 的目标清单之外，因此每行额外跳过 1 类。
+- A–C 额外加载的 `Vec2` 没有后续版本的 `hashCode` 方法，E–H 额外加载的 `Feature` 缺少早期版本的目标循环。这些类都在对应目标清单之外，按指纹保留原类。D 没有额外跳过。
 - A 和 H 各自对照了原始与启用 Core 的 JVM 输出。每版 `GeometryProbe` 检查 100,000 组几何输入。`CodecProbe` 检查 600,022 次整数编码、513 个固定位集、320 组压缩数组及 8 组各 4,096 项调色板映射。两项实验在各自版本内的输出摘要分别一致。复测步骤见[碰撞](#pg-collision)与[编解码](#pg-networkio)。
+- 7.0 的 A、H 还分别运行了 `FoundationProbe`、`ProbeWorld`、`MobProbe` 与 `NetworkProbe`。按同版原始类和启用代理后的结果核对。部分测试在内存中模拟状态，范围见[性能实验](#pg-performance)。
 - 以上检查未启动 Paper 主程序，也未模拟多人负载。B–G 完成了链接检查，表中的两端样本实验仅覆盖 A 与 H。
 
 ### 部署后核对与回退
@@ -1966,11 +2533,42 @@ PulseGuard 6.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Pap
 
 ## 性能实验与复现
 
+**适用范围**　F07 / F09 仅作条件路径展示，未计入 51 项。调用入口或触发条件的限制见[排除说明](#pg-directions)。
+
 本页把实际 Paper 类的独立实验、模拟调度和实服验收分开记录。尚未运行多人服务器压测。结果只说明指定调用在本机、指定 JVM 和输入下的表现。
 
-### 真实 Paper 方法的独立计时
+### 7.0 的实测结果
 
-用 26.4.1 #90 beta 实现类、JDK 25.0.5.1 和固定 384 MiB 堆。每个条件启动三个独立 JVM，执行顺序为原版、Core、Core、原版、原版、Core。每个进程先预热八轮，再取十一轮每次调用耗时的中位数，表格取三个进程中位数的中位数。各项累积校验值均一致。原始记录在源码包 `evidence/core/*.cost`。
+使用 Paper 26.4.1 #90 beta 的实际实现类，JDK 25.0.5.1，初始与最大堆各 384 MiB。按原始、Core、Core、原始、原始、Core 的顺序启动六个独立进程。每个进程预热 8 轮，测量 11 轮，先取进程内中位数，再取同一条件下三个进程的中位数。每行的累积校验值在六次运行中都相同。原始读数和输入分别见 `evidence/core/*.cost` 和 `verify/MethodCosts.java`。
+
+| 场景 | 每轮次数 | 原始 ns/次 | Core ns/次 |
+|---|---|---|---|
+| F01 遍历一个长方体 | 3,000 | 1,293.67 | 755.10 |
+| F07 多行文本行数 | 80,000 | 236.82 | 45.60 |
+| F09 动态列表填入 1,024 项再清空 | 700 | 127,091.00 | 1,547.29 |
+| 8 项权重表，对照 | 120,000 | 6.93 | 3.79 |
+| 16 项权重表，对照 | 120,000 | 9.45 | 5.91 |
+| F14 从 256 项权重表抽取 | 120,000 | 38.71 | 33.68 |
+
+- F01 每次从 (−2, 2, 3) 遍历到 (X, 8, 10)，X 在 5–15 之间变化。F07 输入包含 CRLF、LF 和 Unicode 行分隔符。
+- F09 反复放入同一个对象引用并清空。这里刻意放大了从头部逐项删除的开销。固定大小箱子不走这条路径，不能把表中倍数套到普通箱子。
+- F14 使用已建好的等权表和可重复的随机票号，不含建表开销。仅 128 项及以上走二分。8 项和 16 项仍走线性查找，计时差异不能归给二分。小输入、JIT 和系统调度都可能影响结果。
+- [邻居排序](#pg-mob7)在 500 个合成候选的固定输入上，测距调用从 7,162 次降到 500 次。[预生成](#pg-features)在中心 (0, 0)、半径 128 的方形范围内，66,049 个目标只需单独保存 513 个边缘位置，另有区域目录和共用表。目标数、顺序及检查点保持一致。
+- 计时没有启动服务器，没有测量玩家延迟、TPS 或 MSPT。两个端点的实际类对照和合成测试各有范围，详见[构建与复核](#pg-build)。
+
+#### 重放本轮计时
+
+在已构建的源码目录运行。`PAPER_CP` 要包含同一构建的实现类、API 与运行依赖。下例为 Bash。Windows 的类路径分隔符使用分号。先检查校验值，再比较多个独立进程的时间。
+
+~~~sh
+javac -proc:none --release 21 -cp "$PAPER_CP" -d build/probe verify/MethodCosts.java
+java -Xms384m -Xmx384m -cp "build/probe:$PAPER_CP" MethodCosts
+java -Xms384m -Xmx384m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" MethodCosts
+~~~
+
+### 6.0 历史记录 · 真实 Paper 方法的独立计时
+
+用 26.4.1 #90 beta 实现类、JDK 25.0.5.1 和固定 384 MiB 堆。每个条件启动三个独立 JVM，执行顺序为原版、Core、Core、原版、原版、Core。每个进程先预热八轮，再取十一轮每次调用耗时的中位数，表格取三个进程中位数的中位数。各项累积校验值均一致。原始记录在源码包 `evidence/core/6.0.0/*.cost`。
 
 | 输入 | 原版 ns/次 | Core ns/次 |
 |---|---|---|
@@ -1998,7 +2596,7 @@ PulseGuard 6.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Pap
 | [选区](#pg-chunks) | 半径 8 从方形 289 个目标缩小到圆形 197 个，排除半径 4 后剩 148 个 | 实际磁盘耗时和依赖区块 |
 | [网络与区块](#pg-networkio) | 两端同版本原始与变换输出文件 SHA-256 一致 | 真实登录、协议插件、反矿透和吞吐量 |
 
-### 实际类的分配实验
+### 6.0 历史记录 · 实际类的分配实验
 
 使用 Paper 26.4.1 #90 beta 的实际类，JDK 25.0.5.1，每个条件在独立进程运行。堆初始和上限均为 256 MiB，保留默认 JIT。预先生成 4,096 个输入，随机种子 12052026，预热 12 轮各 250,000 次。随后每轮执行 1,000,000 次 hashCode，记录七轮当前线程分配字节的中位数。最终累积哈希写入 volatile 变量并核对。
 
@@ -2016,10 +2614,10 @@ PulseGuard 6.0.0 用 JDK 25 构建，目标字节码版本为 Java 21。按 [Pap
 ~~~sh
 javac -proc:none -cp "$PAPER_CP" -d build/probe verify/Workload.java
 java -Xms256m -Xmx256m -cp "build/probe:$PAPER_CP" Workload color
-java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
+java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "build/probe:$PAPER_CP" Workload color
 ~~~
 
-两条 java 命令里的 `color` 都替换为 `vec` 后再试。核对 hash 相同、原始 transformations 为 0、启用后至少为 1。ThreadMXBean 不支持分配计数时实验会停止。源码包 `evidence/core/*.perf` 包含原始七轮读数。
+两条 java 命令里的 `color` 都替换为 `vec` 后再试。核对 hash 相同、原始 transformations 为 0、启用后至少为 1。ThreadMXBean 不支持分配计数时实验会停止。源码包 `evidence/core/6.0.0/*.perf` 包含原始七轮读数。
 
 ### 行为与调度对照
 
@@ -2041,11 +2639,24 @@ java -Xms256m -Xmx256m -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "buil
 
 ## 服务器优化研究与取舍
 
-6.0 的补充研究记录在 `research.tsv`，收录 12 个项目的 43 份固定提交文本，含仓库、路径、链接和 SHA-256。5.0 的 7 个项目、40 份文件另存 `research-v5.tsv`。部分项目重叠，两份清单独立统计。下载的优化插件源码与补丁只做静态对照，未执行第三方插件。下文另列四款商业产品的公开机制，无法凭公开介绍确认其内部实现。
-
 源码链接锁定到具体提交与行号。不同分支或 Paper 构建可能已有类似处理，服主无需安装这些分支或模组。研究仅查阅公开静态文件及商品说明，没有运行这些第三方插件或取得付费包内部源码。
 
-### 本轮源码比较与落地
+### 7.0 的代码取舍
+
+新清单 `research.tsv` 收录六个项目的 30 份固定提交文本。服务端补丁通过本地 Paper 实现类重新核对。下表按研究问题列出采用与舍弃的做法。商业资料仍仅使用公开说明。
+
+| 研究问题 | 采用的路径 | 行为边界 |
+|---|---|---|
+| Leaf、Lithium、Moonrise 的实体处理 | [近邻排名、堆清理和位集](#pg-mob7) | 保留每轮候选顺序、距离并列和碰撞形状 |
+| C2ME、Moonrise、Lithium 的地形与区段 | [角点共同计算、天光整字与直方图](#pg-world7) | 不加载外部原生库，不改变种子或随机数调用 |
+| Paper、Leaf、Velocity 的数据路径 | [视野差集、缓冲区和标签](#pg-network7) | 比较相同输入时的回调顺序和完整字节 |
+| Lithium、Leaf、Paper 的集合、地图与计划刻 | [局部算法替换](#pg-foundation7) | 不交换队列，不跨观察者复用最终像素 |
+
+前一版资料单列在下方，未重复计入新功能。
+
+### 6.0 源码比较与落地
+
+6.0 的补充研究记录在 `research-v6.tsv`，收录 12 个项目的 43 份固定提交文本，含仓库、路径、链接和 SHA-256。5.0 的 7 个项目、40 份文件另存 `research-v5.tsv`。部分项目重叠，两份清单独立统计。下载的优化插件源码与补丁只做静态对照，未执行第三方插件。下文另列四款商业产品的公开机制，无法凭公开介绍确认其内部实现。
 
 | 比较对象 | 可以减少的成本 | 本版选择与原因 |
 |---|---|---|
@@ -2189,9 +2800,9 @@ C2ME 预编码常用 NBT 字段名，通过专用写入器管理堆外缓冲区�
 
 ### 如何单独排查某组 Core 改动
 
-在 `-jar` 前保留 `-javaagent:PulseGuard-Core-6.0.0.jar` 并加入 `-Dpulseguard.core.disable=path,collision`，重启后用 `/pulse core` 核对寻路和碰撞已排除。可用组名为 `ai`、`path`、`collision`、`hopper`、`wire`、`chunk`、`packet`。复测时固定地图、插件和操作步骤，逐组缩小范围。
+在 `-jar` 前保留 `-javaagent:PulseGuard-Core-7.0.0.jar` 并加入 `-Dpulseguard.core.disable=path,collision,mob`，重启后用 `/pulse core` 核对 path、collision 和 mob 三组已排除。可用组名为 `ai`、`path`、`collision`、`hopper`、`wire`、`chunk`、`packet`、`mob`、`world`、`network`、`foundation`。复测时固定地图、插件和操作步骤，逐组缩小范围。
 
-- 启动排除按整个类执行，可能连带减少同一类中的其他优化点。排除计数只在匹配的类实际加载后增加。即便排除七组，其他类仍可应用通用优化。
+- 启动排除按整个类执行，可能连带减少同一类中的其他优化点。排除计数只在匹配的类实际加载后增加。即便排除全部 11 组，其他类仍可应用通用优化。
 - 日志出现 `Unknown disabled group` 时，组名有误会使本次 Core 停用。修正拼写或移除 `-Dpulseguard.core.disable=…` 后重启。`/pulse reload` 与 `observe` 不会重新载入 JVM 启动组件。见[启动开关](#pg-config)。
 
 ### 原来的方案和指令去了哪里
@@ -2234,12 +2845,13 @@ C2ME 预编码常用 NBT 字段名，通过专用写入器管理堆外缓冲区�
 ~~~sh
 gradle clean test jar coreClasses
 python verify/pack_core.py
-python verify/check.py --jar build/libs/PulseGuard-6.0.0.jar
+python verify/check.py --jar build/libs/PulseGuard-7.0.0.jar
 python verify/build_wiki.py wiki Wiki.html
 python verify/build_readme.py wiki .
+python verify/check_directions.py
 ~~~
 
-- `build/libs/PulseGuard-6.0.0.jar` 为插件和离线工具。`build/libs/PulseGuard-Core-6.0.0.jar` 为可选组件。打包程序对 Gradle 缓存的 ASM、ASM Tree 和 ASM Analysis 9.9.1 三个 JAR 核对固定摘要，再重定位到私有包名。BSD 许可随 Core 提供。
+- `build/libs/PulseGuard-7.0.0.jar` 为插件和离线工具。`build/libs/PulseGuard-Core-7.0.0.jar` 为可选组件。打包程序对 Gradle 缓存的 ASM、ASM Tree 和 ASM Analysis 9.9.1 三个 JAR 核对固定摘要，再重定位到私有包名。BSD 许可随 Core 提供。
 - `verify/check.py` 校验固定 Paper API 和编译依赖，逐类对照主插件。它不验证运行中的世界。更换编译器或依赖后，类指纹可能变化。
 - `verify/build_wiki.py` 从成对的 Markdown 文件生成两种语言共用的 HTML。同一页面的文件名、标题层级和次序须对应。`wiki/order.txt` 定义页面顺序。
 
@@ -2265,14 +2877,36 @@ python verify/build_readme.py wiki .
 probe_dir=$(mktemp -d)
 javac -proc:none --release 21 -cp "$PAPER_CP" -d "$probe_dir" verify/CodecProbe.java verify/TestPaths.java
 java -Xverify:all -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/plain.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/core.bin"
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" CodecProbe "$probe_dir/core.bin"
 cmp "$probe_dir/plain.bin" "$probe_dir/core.bin"
-java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_dir:$PAPER_CP" TestPaths
+java -Xverify:all -javaagent:build/libs/PulseGuard-Core-7.0.0.jar -cp "$probe_dir:$PAPER_CP" TestPaths
 ~~~
 
-`CodecProbe` 应从 `packet=0 chunk=0` 变为 `packet=4 chunk=2`，`TestPaths` 对应 12 项检查与一项路径转换。还应去掉启动参数单独运行一次 `TestPaths`。`GeometryProbe` 见[碰撞实验](#pg-collision)，`Costs` 与 `Workload` 见[计时和分配](#pg-performance)。Windows 可运行 `verify/hopperwire/Compare.ps1 -PaperClasspath $env:PAPER_CP -CoreJar build/libs/PulseGuard-Core-6.0.0.jar`。它启动独立进程并比较两份结果摘要，测试中使用内存方块和容器，不加载世界。
+`CodecProbe` 应从 `packet=0 chunk=0` 变为 `packet=4 chunk=2`，`TestPaths` 对应 12 项检查与一项路径转换。还应去掉启动参数单独运行一次 `TestPaths`。`GeometryProbe` 见[碰撞实验](#pg-collision)，`Costs` 与 `Workload` 见[计时和分配](#pg-performance)。Windows 可运行 `verify/hopperwire/Compare.ps1 -PaperClasspath $env:PAPER_CP -CoreJar build/libs/PulseGuard-Core-7.0.0.jar`。它启动独立进程并比较两份结果摘要，测试中使用内存方块和容器，不加载世界。
 
-源码包 `evidence/core` 中的 `.check` 为类链接结果，`.probe` 为二进制对比摘要，`.paths` 为节点检查，`.cost` 为计时，`hopperwire.txt` 为漏斗与红石夹具结果。测试程序不随插件执行。
+源码包 `evidence/core` 中的 `.check` 为类链接结果，`.probe` 为二进制对比摘要，`.paths` 为节点检查，`.cost` 为计时，`*-hopper.compare` 为漏斗与红石夹具结果。测试程序不随插件执行。
+
+### 复核 51 项清单
+
+`verify/check_directions.py` 校验中英文 Wiki 与 README 的 51 个唯一编号，再把各构建的检查清单按编号去重，并与 JVM 类加载记录交叉核对。P01–P03、P05、P06 走普通插件的测试，用例覆盖掉落合并顺序、预生成坐标与断点、共享读取的取消与回收、装饰状态和玩家轮询。此脚本检查记录的一致性，重新验证字节码需要对应服务端类。
+
+| 程序 | 真实实现类的独立对照范围 |
+|---|---|
+| `MobProbe` | 在两个端点分别对照 101,365 项，具体输入与模拟世界边界见[实体篇](#pg-mob7) |
+| `ProbeWorld` | 12 组场景，含 80,000 个生物群系坐标。旧端点没有 W12 转换，见[世界篇](#pg-world7) |
+| `NetworkProbe` | 各 2,048 组视野、195 项 ASCII、131,072 项枚举与 512 组 NBT。另对新版检查 65,536 个矩形，见[网络篇](#pg-network7) |
+| `FoundationProbe` | 945 个长方体、150,000 组数值和颜色、10,000 组文本、5,000 组队列、5,806 个权重票号等。地图像素依赖模拟测试，见[基础篇](#pg-foundation7) |
+
+核对 `evidence/core/*-MobProbe.compare`、`*-ProbeWorld.compare` 和 `*.probe` 时，除输出相同外还需确认计数器确实记录了转换。真实类对照未运行 Paper 主循环。`MethodCosts` 的参数、预热和原始计时见[性能实验](#pg-performance)。
+
+#### 静态调用复核
+
+使用项目依赖中的 ASM 9.9.1。在 Bash 中将 `ASM_JAR` 设为 asm 核心库，`PAPER_IMPL` 设为已核验的运行实现 JAR，`API_ID` 设为 `evidence/core/release-report.json` 中的 api 字段。程序只解析输入字节，不启动服务器。统计合并了同名重载，可能包含不会实际执行的接口分派，也无法发现反射及外部插件调用。
+
+~~~sh
+javac -proc:none --release 21 -cp "$ASM_JAR" -d build/probe verify/Callers.java
+java -cp "build/probe:$ASM_JAR" Callers "$PAPER_IMPL" "evidence/core/$API_ID.txt"
+~~~
 
 [回到目录](#pg-toc) · [单页阅读](wiki/zh-CN/build.md)
 
@@ -2282,14 +2916,21 @@ java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_di
 
 ## 版本更新与升级检查
 
-6.0.0 保留 4.x / 5.x 的单文件配置与命令。原有干预开关不会因为升级被重置。请保留旧 JAR、旧启动命令和配置备份，先在世界副本验收。
+7.0.0 保留 4.x–6.x 的单文件配置与命令。原有干预开关不会因为升级被重置。请保留旧 JAR、旧启动命令和配置备份，先在世界副本验收。
+
+### 7.0.0
+
+- 增加[51 项服务端优化](#pg-directions)。八个构建各支持 50 或 51 项。主插件包含 P01–P03、P05 和 P06，离线 P04 和八项条件改写另列。未增加配置方案和常驻统计任务。
+- [实体与寻路](#pg-mob7) 13 项，[世界与区段](#pg-world7) 9 项，[发包与编码](#pg-network7) 12 项，[基础算法](#pg-foundation7) 12 项。四个新组可独立排除。
+- 同步升级插件与 Core，保留 `settings.yml` 和旧断点。先在同一份世界副本检查视野边缘、地图渲染、实体行为、物品数量和世界生成。异常时按[安装与回退](#pg-core)排查。
+- [实测记录](#pg-performance)单列新旧版本证据，含微基准、各版本跳过原因与复验程序。
 
 ### 6.0.0
 
 - [实体 AI 和寻路](#pg-brainpaths)增加按需选择可见物品、单次读取活动条件和线性路径回溯。[碰撞](#pg-collision)减少无效投影、布尔查询的多余搜索和临时向量。
 - [漏斗与红石](#pg-hopperwire)增加混合槽位提前结束、接收容器判空省略、邻接导电判断复用和粉线形状复用。
 - [区段与网络](#pg-networkio)增加位存储解包、编号转换复用、变长整数宽写入、长度计算以及位集去复制。`/pulse core` 显示七个方向，可用 JVM 属性逐组排除。
-- [预生成](#pg-chunks)增加 `circle` 和 `ring`。新圆形断点 `PG6D` 需要 6.0 读取。降级前先完成任务或单独保存其进度文件。已有方形断点继续兼容。
+- [预生成](#pg-chunks)增加 `circle` 和 `ring`。新圆形断点 `PG6D` 需要 6.0 或更高版本读取。降级前先完成任务或单独保存其进度文件。已有方形断点继续兼容。
 - 同步更新中英文完整手册、离线 Wiki、源码验证程序与[计时记录](#pg-performance)。
 
 ### 5.0.0
@@ -2305,7 +2946,7 @@ java -Xverify:all -javaagent:build/libs/PulseGuard-Core-6.0.0.jar -cp "$probe_di
 
 ### 升级顺序
 
-1. 保存预生成进度并导出需保留的报告。停服，备份世界与配置。将旧主插件移出 plugins，放入 6.0.0 主插件。
+1. 保存预生成进度并导出需保留的报告。停服，备份世界与配置。将旧主插件移出 plugins，放入 7.0.0 主插件。
 2. 已使用 Core 时同步更换文件并更新启动参数，避免同时加载两个版本。无需 Core 时移除相关参数。保留原有 `settings.yml`，先核对各模块是否已开启。
 3. 正常启动后检查 `/pulse status`、`/pulse core` 和 `/pulse worlds`。按[实操指南](#pg-fieldguide)核对关键机器、保护、传送与产量。出现异常先退出 Core 试验。
 4. 插件和 Core 可以停服撤回。离线原生设置与已冻结装饰需要分别撤销。重启不会撤回已生成地图。参阅[完整卸载](#pg-faq)。

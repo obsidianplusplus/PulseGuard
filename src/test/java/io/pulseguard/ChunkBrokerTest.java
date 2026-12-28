@@ -231,4 +231,25 @@ class ChunkBrokerTest {
         assertEquals(before,p.getLocation());
         assertEquals(1,world.requests);
     }
+
+    @Test void cancelledWaitersReleaseSlotsWithoutRepeatingTheRead(){
+        var cancelled=new java.util.ArrayList<CompletableFuture<ChunkBroker.Result>>();
+        for(int i=0;i<64;i++)cancelled.add(broker.prepare(world,10,-37));
+        for(var waiter:cancelled)assertTrue(waiter.cancel(false));
+        var replacement=broker.prepare(world,10,-37);
+        assertFalse(replacement.isDone());
+        assertEquals(1,world.requests);
+        world.source.complete(world.getChunkAt(10,-37));
+        broker.tick();
+        assertEquals(READY,replacement.getNow(null));
+        assertTrue(cancelled.stream().allMatch(CompletableFuture::isCancelled));
+    }
+    @Test void cancelledOnlyReadRetiresAfterCompletion(){
+        var f=broker.prepare(world,10,-37);
+        f.cancel(false);broker.tick();
+        assertFalse(world.source.isCancelled());
+        world.source.completeExceptionally(new RuntimeException());
+        broker.tick();
+        assertTrue(broker.summary().contains("在途 0"));
+    }
 }

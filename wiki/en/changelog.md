@@ -1,14 +1,21 @@
 # Release notes and upgrades
 [简体中文](../zh-CN/changelog.md) · [English](../en/changelog.md)
 
-6.0.0 keeps the 4.x and 5.x single settings file and commands. Upgrades retain existing interventions. Keep old JARs, launch arguments and configuration backups. Test with a world copy first.
+7.0.0 keeps the 4.x through 6.x single settings file and commands. Upgrades retain existing interventions. Keep old JARs, launch arguments and configuration backups. Test with a world copy first.
+
+## 7.0.0
+
+- [51 new server optimizations](directions.md), with 50 or 51 per checked build. P01–P03, P05 and P06 run in the plugin. Offline P04 and eight conditional changes are listed separately. No added profiles or continuous monitoring tasks.
+- 13 [entity and path](mob7.md), 9 [world and section](world7.md), 12 [packet and encoding](network7.md) and 12 [common algorithm](foundation7.md) optimizations. Each new group can be excluded at startup.
+- Upgrade the plugin and Core together, retaining `settings.yml` and checkpoints. Test tracking edges, maps, mob behavior, item totals and generation on a copy. See [rollback](core.md).
+- [Measurements](performance.md) separate new results and historical evidence, including microbenchmarks, skipped classes and replay tools.
 
 ## 6.0.0
 
 - [Entity AI and paths](brainpaths.md) add on-demand visible item selection, single activity lookup and linear reconstruction. [Collision](collision.md) reduces rejected projection work, redundant boolean sweep searches and temporary vectors.
 - [Hoppers and redstone](hopperwire.md) gain early mixed-slot returns, receiver scan elimination, conductor reuse and dust shape reuse.
 - [Section and protocol code](networkio.md) adds packed extraction, ID reuse, wide writes, length calculation and bitset copy elimination. `/pulse core` reports seven new groups with startup exclusions.
-- [Pregeneration](chunks.md) gains `circle` and `ring`. The round `PG6D` checkpoint requires 6.0. Complete or separately back up the task before downgrading. Square checkpoints remain compatible.
+- [Pregeneration](chunks.md) gains `circle` and `ring`. The round `PG6D` checkpoint requires 6.0 or later. Complete or separately back up the task before downgrading. Square checkpoints remain compatible.
 - Both language editions, the offline Wiki, verification programs and [benchmark records](performance.md) are updated.
 
 ## 5.0.0
@@ -24,7 +31,7 @@
 
 ## Upgrade steps
 
-1. Save pre-generation and export reports to keep. Stop Paper, back up worlds and settings, move the old plugin out of plugins and install the 6.0.0 plugin.
+1. Save pre-generation and export reports to keep. Stop Paper, back up worlds and settings, move the old plugin out of plugins and install the 7.0.0 plugin.
 2. If using Core, replace its file and argument together. Avoid loading two versions. Remove the argument to opt out. Keep `settings.yml` and check active modules.
 3. Start normally and check `/pulse status`, `/pulse core` and `/pulse worlds`. Verify machines, protections, travel and output using the [field guide](fieldguide.md). Disable Core first if issues appear.
 4. Stop the server to revert binaries. Native settings and frozen decor require separate reversals. Generated terrain survives restarts. See [uninstall](faq.md).

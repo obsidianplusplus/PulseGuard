@@ -1,4 +1,4 @@
-# PulseGuard 6.0 · 所有功能独立开关，默认保留游戏行为。保存后运行 /pulse reload。
+# PulseGuard 7.0 · 所有功能独立开关，默认保留游戏行为。保存后运行 /pulse reload。
 # 只支持 Paper 主线程模型。模式 observe 只观察，adaptive 自动调节。
 # 模式切换期间不会启动区块预生成，该功能必须由管理员单独下令。
 mode: adaptive

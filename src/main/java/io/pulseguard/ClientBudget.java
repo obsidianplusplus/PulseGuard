@@ -11,6 +11,16 @@ final class ClientBudget implements Listener {
     enum Reason { FREE, AWAY, LATENCY }
     static final class Signal {
         int strikes;
+        Reason measure(Player player,Governor.Band band,Options o) {
+            // Motion wins over idle time. Ping only participates in the remaining, overloaded branch.
+            if(player.isGliding()||player.isInsideVehicle()||player.isFlying()) {
+                strikes=0;
+                return Reason.FREE;
+            }
+            int idle=(int)Math.min(Integer.MAX_VALUE,player.getIdleDuration().toSeconds());
+            int ping=idle<o.idleSeconds() && band!=Governor.Band.NORMAL ? player.getPing() : 0;
+            return measure(idle,ping,false,band,o);
+        }
         Reason measure(int seconds,int ping,boolean movingFast,Governor.Band band,Options o) {
             if (movingFast) { strikes=0; return Reason.FREE; }
             if (seconds>=o.idleSeconds()) return Reason.AWAY;
@@ -41,14 +51,16 @@ final class ClientBudget implements Listener {
             if (target==Reason.FREE) { release(p); return; }
             int live=p.getSendViewDistance();
             if (active && live!=last) { conflict=true; active=false; return; }
-            int inherited=p.getWorld().getSendViewDistance();
-            if(inherited<2) inherited=p.getWorld().getViewDistance();
+            World world=p.getWorld();
+            int inherited=world.getSendViewDistance();
+            if(inherited<2) inherited=world.getViewDistance();
             if(!active) {
                 if(live>=2 && live!=inherited) return; // external override
                 original=-1;
             }
-            int dest=target(Math.max(2,inherited),cap,p.getClientViewDistance());
-            if(dest>=inherited || (p.getClientViewDistance()>=2 && p.getClientViewDistance()<=cap)) {
+            int client=p.getClientViewDistance();
+            int dest=target(Math.max(2,inherited),cap,client);
+            if(dest>=inherited || (client>=2 && client<=cap)) {
                 release(p); return;
             }
             int from=live<2?inherited:live;
@@ -94,23 +106,22 @@ final class ClientBudget implements Listener {
         if (!o.clients() || tick%5!=0 || queue.isEmpty()) return;
         int n=Math.min(queue.size(),o.clientBatch());
         for(int i=0;i<n;i++) {
-            var head=queue.firstEntry();
-            if(head.getValue().next>tick) break;
-            UUID id=head.getKey();
-            State s=queue.remove(id);
+            // Java 21's live views avoid firstEntry's snapshot. putLast re-links the existing
+            // LinkedHashMap node and keeps exactly the previous FIFO order, including on joins.
+            State s=queue.sequencedValues().getFirst();
+            if(s.next>tick) break;
+            UUID id=queue.sequencedKeySet().getFirst();
             Player player=Bukkit.getPlayer(id);
-            if(player==null || !player.isOnline()) continue;
+            if(player==null || !player.isOnline()) {queue.remove(id);continue;}
             s.next=tick+60;
-            queue.put(id,s);
+            if(queue.size()>1)queue.putLast(id,s);
             try {
-                if(!adaptive || excluded.contains(player.getWorld().getName()) ||
+                if(!adaptive || (!excluded.isEmpty() && excluded.contains(player.getWorld().getName())) ||
                         player.hasPermission("pulseguard.network.bypass")) {
                     release(player,s);s.signal.strikes=0;continue;
                 }
                 if(s.conflict)continue;
-                long idle=player.getIdleDuration().toSeconds();
-                Reason r=s.signal.measure((int)Math.min(Integer.MAX_VALUE,idle),player.getPing(),
-                        player.isGliding()||player.isInsideVehicle()||player.isFlying(),band,o);
+                Reason r=s.signal.measure(player,band,o);
                 int old=s.active?s.last:-1;
                 s.apply(player,r,r==Reason.AWAY?o.idleView():o.latencyView());
                 if(old!=(s.active?s.last:-1))changes++;
